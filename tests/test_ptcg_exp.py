@@ -13,7 +13,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from ptcg_exp import config, health, seeds, slurm, subsets  # noqa: E402
+from ptcg_exp import baseline, compare, config, health, power, seeds, slurm, subsets  # noqa: E402
 from ptcg_exp.evaluate import build_roster, pair_table, promote, wilson  # noqa: E402
 
 # ---------------------------------------------------------------------------- config
@@ -26,6 +26,9 @@ def test_all_repo_configs_validate() -> None:
     for p in paths:
         if p.parent.name == "base" and p.name == "full.yaml":
             continue  # partial base, only meaningful when extended
+        if p.name == "b0.yaml":
+            baseline.load(p)  # B0 file manifest, not an experiment
+            continue
         config.load(p)
 
 
@@ -423,3 +426,146 @@ def test_wandb_id_is_stable() -> None:
 
     assert wandb_id("C-ppo_baseline-s0-ba1b0384") == wandb_id("C-ppo_baseline-s0-ba1b0384")
     assert wandb_id("a") != wandb_id("b") and len(wandb_id("a")) == 16
+
+
+# ---------------------------------------------------------------------------- baseline B0
+
+FAKE_ARENA = """#!/usr/bin/env python3
+import json, sys
+a = sys.argv
+n, seed = int(a[a.index("--games") + 1]), int(a[a.index("--seed") + 1])
+for i in range(n):
+    s = seed + i
+    print(json.dumps(dict(game=i, result=s % 3 % 2, steps=10, agent_errors=0, engine_errors=0)))
+"""
+
+
+def _arena(tmp_path: Path, deals: str, focus: list[str] | None) -> list[dict[str, int | str]]:
+    sys.path.insert(0, str(ROOT / "src/tools"))
+    from rating_arena import collect  # type: ignore[import-not-found]
+
+    binary = tmp_path / "arena"
+    binary.write_text(FAKE_ARENA)
+    binary.chmod(0o755)
+    entries = {n: dict(agent="mega_lucario", deck="mega_lucario") for n in ("a", "b", "c", "d")}
+    out = tmp_path / f"{deals}-{bool(focus)}"
+    collect(binary, out, entries, 4, seed=1000, workers=1, deals=deals, focus=focus)
+    return [json.loads(x) for x in (out / "games.jsonl").read_text().splitlines()]
+
+
+def test_arena_shared_deals_are_roster_independent(tmp_path: Path) -> None:
+    """arena_v1: every pair gets the same seeds; rating_v1 strides them by pair index."""
+    shared = _arena(tmp_path, "shared", None)
+    by_pair: dict[tuple[int | str, int | str], list[int]] = {}
+    for r in shared:
+        by_pair.setdefault((r["a"], r["b"]), []).append(int(r["seed"]))
+    assert len(by_pair) == 12 and all(sorted(v) == [1000, 1001] for v in by_pair.values())
+    stride = {r["seed"] for r in _arena(tmp_path, "pair_stride", None)}
+    assert 1_000_000 + 1000 in stride  # second pair starts one stride later
+
+
+def test_arena_focus_keeps_only_focus_pairs(tmp_path: Path) -> None:
+    """Focus labels restrict the schedule to their own pairs."""
+    games = _arena(tmp_path, "shared", ["a"])
+    assert {(r["a"], r["b"]) for r in games} == {
+        ("a", "b"),
+        ("b", "a"),
+        ("a", "c"),
+        ("c", "a"),
+        ("a", "d"),
+        ("d", "a"),
+    }
+
+
+def test_eval_focus_keeps_existing_run_ids() -> None:
+    """The new eval `focus` field is left out of the hash at its default."""
+    cfg = config.load(ROOT / "configs/exp/C/06b_sprint3_eval_2k.yaml")
+    assert cfg.config_hash()[:8] == "3b8e886f"
+
+
+def _games(tmp_path: Path, name: str, agent: str, results: dict[str, list[int]]) -> Path:
+    """arena_v1-style corpus: `agent` vs each opponent, results seen from `agent`."""
+    d = tmp_path / name
+    d.mkdir()
+    s0 = seeds.eval_seed("arena_v1")
+    (d / "manifest.json").write_text(
+        json.dumps(dict(seed=s0, schedule="same game seeds for both seats and every pair"))
+    )
+    rows = []
+    for opp, res in results.items():
+        for i, r in enumerate(res):  # r: 1 win, 0 loss, 2 draw (agent's view)
+            for seat in (0, 1):
+                a, b = (agent, opp) if seat == 0 else (opp, agent)
+                result = 2 if r == 2 else (seat if r == 1 else 1 - seat)
+                rows.append(
+                    dict(a=a, b=b, seed=s0 + i, result=result, agent_errors=0, engine_errors=0)
+                )
+    (d / "games.jsonl").write_text("\n".join(json.dumps(r) for r in rows))
+    return d / "games.jsonl"
+
+
+def test_reference_round_trip_and_paired_compare(tmp_path: Path) -> None:
+    """References round-trip; a candidate winning 10% more deals is 'better'."""
+    base = [1, 0, 1, 0, 2, 1, 0, 0, 1, 1] * 20
+    cand = [1 if i % 10 == 1 else r for i, r in enumerate(base)]  # wins 20 more deals
+    opps = {o: base for o in compare.OPPONENTS}
+    ref_games = _games(tmp_path, "ref", "b0_ppo", opps)
+    ref = compare.reference(ref_games, "b0_ppo")
+    (tmp_path / "ref.json").write_text(json.dumps(ref))
+    loaded = compare.load_reference(tmp_path / "ref.json")
+    assert loaded == compare.outcomes(ref_games, "b0_ppo")
+    cand_games = _games(tmp_path, "cand", "x", {o: cand for o in compare.OPPONENTS})
+    res = compare.compare(compare.outcomes(cand_games, "x"), loaded, "x")
+    assert res["pooled"]["diff"] == pytest.approx(0.1)
+    assert res["pooled"]["verdict"] == "better" and not res["regressions"]
+    one = next(iter(res["opponents"].values()))
+    assert one["se"] < one["unpaired_se"]  # pairing removes shared deal luck
+
+
+def test_compare_refuses_non_arena_v1(tmp_path: Path) -> None:
+    """Corpora with roster-dependent deals cannot be paired."""
+    g = _games(tmp_path, "old", "x", {"lucario_rule": [1, 0]})
+    (g.parent / "manifest.json").write_text(json.dumps(dict(seed=1, schedule="pair stride")))
+    with pytest.raises(ValueError, match="arena_v1"):
+        compare.reference(g, "x")
+
+
+def test_power_formulas() -> None:
+    """Games-needed formulas match the textbook numbers."""
+    assert power.games_one_rate(0.02) == pytest.approx(4906, abs=5)
+    assert power.games_one_rate(0.05) == pytest.approx(785, abs=5)
+    assert power.games_two_rates(0.55, 0.53) == pytest.approx(9700, rel=0.02)
+    # perfectly uncorrelated paired design equals the two-rate design at p = 0.5
+    assert power.games_paired(0.02, (2 * 0.25) ** 0.5) == pytest.approx(
+        power.games_two_rates(0.5, 0.48), rel=0.01
+    )
+
+
+def test_baseline_freeze_and_verify(tmp_path: Path) -> None:
+    """Freeze copies and locks hashes; verify catches a changed file."""
+    b = baseline.Baseline(
+        name="b0",
+        root="frozen",
+        seeds=[0, 1],
+        files={"shared.bin": "src/m.bin", "s{seed}/p.bin": "src/p{seed}.bin"},
+        stages={},
+    )
+    (tmp_path / "src").mkdir()
+    for f in ("m.bin", "p0.bin", "p1.bin"):
+        (tmp_path / "src" / f).write_text(f)
+    lock = tmp_path / "lock.json"
+    hashes = baseline.freeze(b, tmp_path, lock)
+    assert set(hashes) == {"shared.bin", "s0/p.bin", "s1/p.bin"}
+    assert baseline.verify(b, tmp_path, lock) == []
+    frozen = tmp_path / "frozen/s1/p.bin"
+    frozen.chmod(0o644)
+    frozen.write_text("changed")
+    assert baseline.verify(b, tmp_path, lock) == ["changed: s1/p.bin"]
+
+
+def test_repo_b0_manifest_matches_lock() -> None:
+    """The committed lock lists exactly the manifest's files."""
+    b = baseline.load()
+    if baseline.LOCK.exists():
+        locked = json.loads(baseline.LOCK.read_text())["files"]
+        assert set(locked) == set(b.expand())

@@ -1,0 +1,26 @@
+# B0: the frozen reference pipeline (docs/baseline.md). Every experiment changes ONE stage and
+# compares with the B0 model of that stage under arena_v1. Files are copied (read-only) to
+# `root` on Eden by `python -m ptcg_exp.baseline freeze`; hashes in b0.lock.json.
+name: b0
+root: baselines/b0
+seeds: [0, 1, 2]
+stages:
+  rule: "lucario_rule (C++ rule bot, built into the arena)"
+  gbdt: "GBDT teacher, 1,600 rule-bot games, seed 0 (A/01, configs/exp/A/01_gbdt_data_scale.yaml)"
+  transformer: "Transformer distilled from the GBDT, per seed (A/02, configs/exp/A/02_distill_ppo_smoke.yaml)"
+  ppo: >-
+    Plain PPO, 18 cycles x 5,000 games x 128 updates from the A/02 Transformer, default opponents
+    (C/01 cycles 0-11, s2 from C/01b with KL early stop; then C/03 cycles 12-17). C/04/C/05 add a
+    league/PFSP and do not beat it (C/06b), so B0 keeps the simpler recipe.
+  opponents: "held-out GBDTs of Dragapult, Iono and Mega Abomasnow (never trained against)"
+files:
+  gbdt/model.gbdt: outputs/mega_lucario/scale/runs/games_1600_s0/model/model.gbdt
+  s{seed}/transformer/model.bin: runs/A-distill_ppo_smoke-s{seed}-1b8102e5/distill/model/model.bin
+  s{seed}/transformer/model.pt: runs/A-distill_ppo_smoke-s{seed}-1b8102e5/distill/model/model.pt
+  s{seed}/transformer/canary.npz: runs/A-distill_ppo_smoke-s{seed}-1b8102e5/distill/canary.npz
+  s{seed}/ppo/model.bin: runs/C-ppo_continue-s{seed}-4cbddd27/ppo/cycle-005/models/model.bin
+  s{seed}/ppo/model.pt: runs/C-ppo_continue-s{seed}-4cbddd27/ppo/cycle-005/models/model.pt
+  s{seed}/ppo/training.json: runs/C-ppo_continue-s{seed}-4cbddd27/ppo/cycle-005/models/training.json
+  opponents/dragapult/model.gbdt: outputs/dragapult/heldout/model/model.gbdt
+  opponents/iono/model.gbdt: outputs/iono/heldout/model/model.gbdt
+  opponents/mega_abomasnow/model.gbdt: outputs/mega_abomasnow/heldout/model/model.gbdt

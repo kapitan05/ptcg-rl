@@ -1,0 +1,24 @@
+# arena_v1 reference run: every B0 stage vs the fixed opponents, 2,000 games (1,000 deals x 2
+# seats) per pair, the SAME deals for every pair (docs/baseline.md). Its per-deal outcomes are
+# exported to reports/baseline/b0/ and every candidate is compared with them deal by deal.
+# Candidates extend this file, add their model under `extra` and set `focus` to it.
+extends: ../base/full.yaml
+name: b0_arena_v1
+owner: B0
+question: baseline
+hypothesis: Reference outcomes of every B0 stage under arena_v1.
+seeds: [0, 1, 2]
+resources: {cpus: 32, mem: 64G, time: "03:00:00", gpus: 0}
+stages:
+  eval:
+    protocol: arena_v1
+    games_per_pair: 2000
+    workers: 32
+    extra:
+      b0_gbdt: baselines/b0/gbdt/model.gbdt
+      b0_transformer: baselines/b0/s{seed}/transformer/model.bin
+      b0_ppo: baselines/b0/s{seed}/ppo/model.bin
+      heldout_dragapult_gbdt: baselines/b0/opponents/dragapult/model.gbdt
+      heldout_iono_gbdt: baselines/b0/opponents/iono/model.gbdt
+      heldout_abomasnow_gbdt: baselines/b0/opponents/mega_abomasnow/model.gbdt
+    focus: [b0_gbdt, b0_transformer, b0_ppo]

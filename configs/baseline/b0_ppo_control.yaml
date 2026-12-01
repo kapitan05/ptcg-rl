@@ -1,0 +1,24 @@
+# B0 PPO control: continue B0 PPO for N more cycles with the default recipe. Any PPO change
+# (reward shaping, critic, opponents, ...) is compared with THIS at the same N, not with B0
+# itself, so "more training" is not mistaken for the change. Copy into configs/exp/<owner>/,
+# change one thing, keep cycles/games/updates/seeds. Rated vs B0 under arena_v1 (@own = this
+# run's models).
+extends: arena_v1.yaml
+name: b0_ppo_control
+owner: B0
+question: baseline
+hypothesis: Control for PPO changes; expected small gain over B0 from extra cycles.
+resources: {cpus: 32, mem: 160G, time: "23:00:00", gpus: 1}
+stages:
+  ppo:
+    checkpoint: baselines/b0/s{seed}/ppo/model.pt
+    canary: baselines/b0/s{seed}/transformer/canary.npz
+    gbdt_model: baselines/b0/gbdt/model.gbdt
+    cycles: 6
+    games: 5000
+    updates: 128
+    workers: 32
+    device: cuda
+    kl_early_stop: 2.0
+  eval:
+    focus: ["@own"]
