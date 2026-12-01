@@ -130,6 +130,8 @@ class EvalStage(Strict):
     workers: int = 32
     include_rule_bots: bool = True
     extra: dict[str, str] = Field(default_factory=dict)  # label -> model path ("{seed}" ok)
+    # Play only pairs that include one of these labels ("{seed}" ok; "@own" = this run's models).
+    focus: list[str] = Field(default_factory=list)
 
 
 class HealthThresholds(Strict):
@@ -181,6 +183,9 @@ class ExperimentConfig(Strict):
             for key, default in _PPO_LATE_DEFAULTS.items():
                 if ppo.get(key) == default:
                     del ppo[key]
+        ev = data["stages"].get("eval")
+        if ev is not None and ev.get("focus") == []:  # added with arena_v1
+            del ev["focus"]
         payload = json.dumps(data, sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(payload.encode()).hexdigest()
 

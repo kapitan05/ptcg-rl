@@ -78,14 +78,29 @@ def collect(
     pair_cap: int = 500,
     raw_bt: bool = False,
     max_sigma: float | None = None,
+    deals: str = "pair_stride",
+    focus: list[str] | None = None,
 ) -> dict[str, Any]:
-    """Collect or resume seat-balanced matches and save Bayesian rating estimates."""
+    """Collect or resume seat-balanced matches and save Bayesian rating estimates.
+
+    `deals="pair_stride"` (rating_v1) gives pair i the seeds seed + i·1e6, so a pair's deals
+    depend on the roster. `deals="shared"` (arena_v1) gives every pair the same seeds, so a
+    model meets each opponent on the same deals whatever else is in the roster: results of
+    different runs pair up deal by deal. `focus` keeps only pairs with a focus label.
+    """
     if games_per_pair < 2 or games_per_pair % 2 or workers < 1:
         raise ValueError("Use positive workers and a positive even game count per pair")
+    if deals not in ("pair_stride", "shared"):
+        raise ValueError(f"Unknown deal schedule: {deals}")
     names = sorted(entries)
     pairs = list(itertools.combinations(names, 2))
+    if focus:
+        if unknown := set(focus) - set(names):
+            raise ValueError(f"Focus labels not in roster: {sorted(unknown)}")
+        pairs = [p for p in pairs if p[0] in focus or p[1] in focus]
     count = games_per_pair // 2
-    if seed < 0 or seed + len(pairs) * 1000000 + count > 2**32:
+    stride = 1000000 if deals == "pair_stride" else 0
+    if seed < 0 or seed + len(pairs) * stride + count > 2**32:
         raise ValueError("Seed range overflow")
     if count >= 1000000:
         raise ValueError("At most 1,999,998 games per pair in one seeded corpus")
@@ -97,8 +112,12 @@ def collect(
             binary_sha256=sha(binary),
             roster=entries,
             seed=seed,
-            schedule="sorted unordered pairs; same game seeds for both seats; pair stride 1000000",
+            schedule="sorted unordered pairs; same game seeds for both seats; pair stride 1000000"
+            if deals == "pair_stride"
+            else "sorted unordered pairs; same game seeds for both seats and every pair",
         )
+        if focus:
+            identity["focus"] = sorted(focus)
         manifest = output / "manifest.json"
         records_path = output / "games.jsonl"
         if manifest.exists():
@@ -118,11 +137,12 @@ def collect(
         seen = {(r["a"], r["b"], r["seed"]) for r in records}
         if len(seen) != len(records):
             raise ValueError("Duplicate game identity in saved corpus")
-        if any(r["a"] not in names or r["b"] not in names or r["a"] == r["b"] for r in records):
+        scheduled = set(pairs) | {(b, a) for a, b in pairs}
+        if any((r["a"], r["b"]) not in scheduled for r in records):
             raise ValueError("Saved games are outside the comparison schedule")
         jobs = []
         for pair_index, (left, right) in enumerate(pairs):
-            base = seed + pair_index * 1000000
+            base = seed + pair_index * stride
             for a, b in ((left, right), (right, left)):
                 completed = sorted(r["seed"] for r in records if r["a"] == a and r["b"] == b)
                 if completed != list(range(base, base + len(completed))) or len(completed) > count:
@@ -216,6 +236,8 @@ def main() -> None:
         type=float,
         help="Fail after saving results if any posterior uncertainty exceeds this target",
     )
+    p.add_argument("--deals", choices=("pair_stride", "shared"), default="pair_stride")
+    p.add_argument("--focus", action="append", help="Only play pairs with this label (repeat)")
     a = p.parse_args()
     r = collect(
         a.binary,
@@ -229,6 +251,8 @@ def main() -> None:
         a.pair_cap,
         a.raw_bt,
         a.max_sigma,
+        a.deals,
+        a.focus,
     )
     if r["precision_met"] is False:
         p.exit(

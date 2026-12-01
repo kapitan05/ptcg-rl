@@ -41,3 +41,6 @@ wandb/
 *.tar.zst
 *.tar.zst.sha256
 !reports/runs/**/models/
+
+# Frozen B0 model files (on Eden; hashes in configs/baseline/b0.lock.json)
+baselines/

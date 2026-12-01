@@ -27,6 +27,7 @@ PYTHONPATH=src uv run python -m ptcg_exp.run configs/exp/A/01_gbdt_data_scale.ya
 - **`tracking.py`:** `runs/<id>/manifest.json` records the git SHA and dirty flag, the config and its hash, every derived seed, the `uv.lock`, arena and engine hashes, the contract IDs, the Slurm job and hardware. Metrics go to `metrics.jsonl` (and W&B with `PTCG_WANDB=1`).
 - **`seeds.py`:** one master seed → `derive(master, stage, name)`. Evaluation seeds come from a disjoint range.
 - **`evaluate.py`:** the frozen [evaluation protocol](docs/evaluation.md): BT ratings + per-opponent Wilson CIs + the promotion rule.
+- **`baseline.py` + `compare.py` + `power.py`:** frozen baseline **B0**, paired comparison against it under `arena_v1`, and games needed per effect size. **Start here before any new experiment:** [docs/baseline.md](docs/baseline.md).
 - **`health.py` + `canary.py`:** PPO health checks (pass/warn/fail) on data, every update, post-update and drift. See [docs/evaluation.md](docs/evaluation.md#ppo-health).
 - **`slurm.py`:** job arrays (one task per seed) for the Eden cluster.
 - **`report.py`:** figures and tables for the report.

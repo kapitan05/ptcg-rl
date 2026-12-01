@@ -22,6 +22,10 @@ RULE_BOTS = {
 }
 AGENT_FOR_SUFFIX = {".gbdt": "gbdt", ".bin": "transformer"}
 DECKS = ("mega_lucario", "dragapult", "iono", "mega_abomasnow")
+# Deal schedule per protocol. rating_v1: pair i gets seeds eval_seed + i·1e6, so deals depend
+# on the roster. arena_v1: every pair gets the same seeds, so runs pair up deal by deal
+# (docs/baseline.md).
+PROTOCOL_DEALS = {"rating_v1": "pair_stride", "arena_v1": "shared"}
 
 
 def agent_for(path: str) -> str:
@@ -106,15 +110,23 @@ def evaluate(
     workers: int = 32,
     protocol: str = "rating_v1",
     include_rule_bots: bool = True,
+    focus: list[str] | None = None,
 ) -> JSON:
-    """Run the protocol and write `summary.json` (ratings + per-pair table)."""
+    """Run the protocol and write `summary.json` (ratings + per-pair table).
+
+    `focus` limits the games to pairs that include one of these labels.
+    """
+    if protocol not in PROTOCOL_DEALS:
+        raise ValueError(f"Unknown protocol {protocol}; known: {sorted(PROTOCOL_DEALS)}")
+    deals = PROTOCOL_DEALS[protocol]
     output.mkdir(parents=True, exist_ok=True)
     roster = build_roster(models, include_rule_bots)
     (output / "roster.json").write_text(json.dumps(roster, indent=2) + "\n")
     seed = eval_seed(protocol)
-    pairs = len(roster) * (len(roster) - 1) // 2
+    pairs = len(roster) * (len(roster) - 1) // 2 if deals == "pair_stride" else 0
     if seed + pairs * 1_000_000 + games_per_pair >= 2**32:
         raise ValueError("Evaluation seed range overflows uint32")
+    focus_args = [arg for label in focus or [] for arg in ("--focus", label)]
     subprocess.run(
         [
             sys.executable,
@@ -129,6 +141,9 @@ def evaluate(
             str(seed),
             "--workers",
             str(workers),
+            "--deals",
+            deals,
+            *focus_args,
             "--resume",
         ],
         check=True,
@@ -138,6 +153,8 @@ def evaluate(
     summary = dict(
         protocol=protocol,
         eval_seed=seed,
+        deals=deals,
+        focus=sorted(focus or []),
         games_per_pair=games_per_pair,
         roster=roster,
         ratings=ratings["ratings"],
@@ -179,9 +196,18 @@ def main() -> None:
     p.add_argument("--workers", type=int, default=32)
     p.add_argument("--protocol", default="rating_v1")
     p.add_argument("--no-rule-bots", action="store_true")
+    p.add_argument("--focus", action="append", help="Only play pairs with this label (repeat)")
     a = p.parse_args()
     models = dict(m.split("=", 1) for m in a.model)
-    s = evaluate(models, a.output_dir, a.games_per_pair, a.workers, a.protocol, not a.no_rule_bots)
+    s = evaluate(
+        models,
+        a.output_dir,
+        a.games_per_pair,
+        a.workers,
+        a.protocol,
+        not a.no_rule_bots,
+        a.focus,
+    )
     for x in s["ratings"]:
         print(f"{x['agent']:>24} {x['mu']:7.1f} ± {1.96 * x['sigma']:5.1f}")
 

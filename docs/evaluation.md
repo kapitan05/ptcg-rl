@@ -1,5 +1,7 @@
 # Evaluation protocol (frozen: rating_v1)
 
+> **From Sprint 4 on, compare against B0 under `arena_v1`** (shared deals, paired comparison): see [baseline.md](baseline.md). This page documents `rating_v1`, used for Sprint 1–3 results; metrics, gates and health checks below apply to both.
+
 All comparisons in the project use **this exact protocol**. Changing it means a new protocol name (`rating_v2`) and re-evaluating every arm.
 
 ## Pool and games

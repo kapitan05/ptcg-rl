@@ -701,11 +701,23 @@ class Pipeline:
             or (k.startswith("ppo_c") and k.endswith("_bin"))
         }
         models.update({k: str(ROOT / v.format(seed=self.seed)) for k, v in e.extra.items()})
-        inputs = _hash(e.model_dump(), {k: sha256(Path(v)) for k, v in models.items()})
+        # focus added with arena_v1: left out at its default so finished eval stages stay done
+        dump = e.model_dump(exclude={"focus"} if not e.focus else None)
+        inputs = _hash(dump, {k: sha256(Path(v)) for k, v in models.items()})
         if self.run.stage_done("eval", inputs):
             return
+        own = [k for k in models if k.startswith(f"{self.cfg.name}_s{self.seed}_")]
+        focus = [
+            label for f in e.focus for label in (own if f == "@own" else [f.format(seed=self.seed)])
+        ]
         summary = evaluate(
-            models, self.dir / "eval", e.games_per_pair, e.workers, e.protocol, e.include_rule_bots
+            models,
+            self.dir / "eval",
+            e.games_per_pair,
+            e.workers,
+            e.protocol,
+            e.include_rule_bots,
+            focus,
         )
         for r in summary["ratings"]:
             self.run.log("eval", agent=r["agent"], mu=r["mu"], sigma=r["sigma"], lcb=r["lcb"])

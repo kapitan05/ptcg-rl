@@ -1,0 +1,27 @@
+{
+  "name": "b0",
+  "files": {
+    "gbdt/model.gbdt": "d467ec54f7a6051fee07f50651e979ffb164c38a72d5ac1f0fc6ddc23f0632da",
+    "opponents/dragapult/model.gbdt": "45085a0d18201f77c7976b991302c91b763f4d09442cea39301c928a9a4f3806",
+    "opponents/iono/model.gbdt": "f2b04cd19aa1f3f9a6459f237f51fe45f9b7f9ad1becab254d8f4ef5149d4c6d",
+    "opponents/mega_abomasnow/model.gbdt": "4e36c2f51fb258f5b709d307efb4df2cb2bfef51133ca367333cd153a3f6bb92",
+    "s0/ppo/model.bin": "7d5689a57c3d58aa4223ddffecd97b2a0701e9d1cef6a97af0079a486e526925",
+    "s0/ppo/model.pt": "191c13d5959a7fd1403e3121d6e016aad02ec624e833a77fe8584478e325cf8d",
+    "s0/ppo/training.json": "dd2f464d6aee34491eb47ba7d3ecceedb1b768e7e5a4a4494d70b6a617758e3d",
+    "s0/transformer/canary.npz": "7e341d7496b32a1c6e26cab4b163aa4637d2492d31f438fc49017a619295d354",
+    "s0/transformer/model.bin": "59d8aa4d9e759c173ac9709f2601f9d47e03b4211099cde42db22dc3451d6bf1",
+    "s0/transformer/model.pt": "8f60deb9290a3e46e2049e98e67f0ae3ed9250ea4707b350a7c862f43767c7fb",
+    "s1/ppo/model.bin": "78f617e7e658afb0c10169351146d8619817c905b7784c1e5681ba5b02137b41",
+    "s1/ppo/model.pt": "43d60e3eddcb5bc3393061f7caf192f692e0e3a4f971274699a79d7847556e0f",
+    "s1/ppo/training.json": "18a70c4e67fb6479cbffd0033fdb20650071e16fe16f00cc7fe523713e318ec9",
+    "s1/transformer/canary.npz": "a022ae0ea3c6a4177455e01dfda550f7dce8d5593b58366e520a12c1b4f4a30d",
+    "s1/transformer/model.bin": "2235e3f3a97582017074be693fc366a19fdc4def9301fdba3d0f0f9e5f1a9bd2",
+    "s1/transformer/model.pt": "d2c7e6438bcc761ce66ed45de31110889db34b3b92cecc7f0a1976688365c690",
+    "s2/ppo/model.bin": "daea7fb9339ab1ffa6400ec8b7ebd08286dfa8564ad9f5ff0a2666a8cb6ca578",
+    "s2/ppo/model.pt": "c2434c4b864cdff1c1b142b7cd21f1e0229f1c4b6da9893f4de0de5cd4ad2528",
+    "s2/ppo/training.json": "26a5638429e20ee87e137547a19b243d7e3671ec1958c8301f83959fd4983cf5",
+    "s2/transformer/canary.npz": "f9b9cad13f43748bd67196712c9e771d26fa477e0a5c3b916ea2922fbf4abb34",
+    "s2/transformer/model.bin": "7ae01239ebb47a111fffdab5bec00a402acbe0e4438646b031b0295c37402ec2",
+    "s2/transformer/model.pt": "6e886bc5e63b2ea6d778c14b61ed6c0058c323fda3457ca4783ec524361cc0dc"
+  }
+}
