@@ -61,17 +61,25 @@ def outcomes(games: Path, agent: str) -> Outcomes:
     return out
 
 
-def _check_protocol(games: Path) -> None:
-    """Refuse corpora that were not played under arena_v1 (shared deals)."""
+def _check_protocol(games: Path) -> str | None:
+    """Refuse corpora not played under arena_v1 (shared deals); return the arena binary hash.
+
+    Deals come from the binary's RNG, and std::shuffle differs between C++ standard libraries,
+    so references and candidates must be played by the same build (the Eden one).
+    """
     manifest = json.loads((games.parent / "manifest.json").read_text())
     if manifest["seed"] != eval_seed(PROTOCOL) or "every pair" not in manifest["schedule"]:
         raise ValueError(f"{games} was not played under {PROTOCOL} (shared deals)")
+    binary: str | None = manifest.get("binary_sha256")
+    return binary
 
 
 def reference(games: Path, agent: str) -> JSON:
     """Compact per-deal record of one agent: opponent → seat → first seed + result string."""
-    _check_protocol(games)
-    record: JSON = dict(protocol=PROTOCOL, eval_seed=eval_seed(PROTOCOL), agent=agent)
+    binary = _check_protocol(games)
+    record: JSON = dict(
+        protocol=PROTOCOL, eval_seed=eval_seed(PROTOCOL), agent=agent, binary_sha256=binary
+    )
     opponents: JSON = {}
     for opponent, deals in sorted(outcomes(games, agent).items()):
         entry: JSON = {}
@@ -221,10 +229,15 @@ def main() -> None:
     results = []
     for seed in a.seeds:
         games = _resolve(a.games, seed)
-        _check_protocol(games)
+        binary = _check_protocol(games)
         label = a.candidate.format(seed=seed)
         ref_path = _resolve(a.reference, seed)
         ref = json.loads(ref_path.read_text())
+        if binary != ref.get("binary_sha256"):
+            raise SystemExit(
+                f"Arena binary differs from the reference's ({ref_path}); deals don't match. "
+                "Run the evaluation on Eden with the same build/arena_cpp."
+            )
         cand = outcomes(games, label)
         opponents = tuple(o for o in OPPONENTS if o != ref["agent"])
         res = compare(cand, load_reference(ref_path), label, opponents)
