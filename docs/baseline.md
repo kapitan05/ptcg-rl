@@ -78,19 +78,41 @@ The aim: detect a true gain of Δ win-rate points with 80% probability, at a two
 
 | Δ | one rate vs 0.5 (head-to-head) | two independent rates, per arm | **paired on arena_v1 deals, per arm** |
 |---|---|---|---|
-| 1 pp | 19,623 | 38,923 | *pending* |
-| 2 pp | 4,906 | 9,745 | *pending* |
-| 3 pp | 2,181 | 4,336 | *pending* |
-| 5 pp | 785 | 1,562 | *pending* |
-| 10 pp | 197 | 389 | *pending* |
+| 1 pp | 19,623 | 38,923 | 22,438 |
+| 2 pp | 4,906 | 9,745 | 5,610 |
+| 3 pp | 2,181 | 4,336 | 2,494 |
+| 5 pp | 785 | 1,562 | 898 |
+| 10 pp | 197 | 389 | 225 |
 
-- **How the paired column was measured:** from B0 PPO seed 0 vs seed 1 on the same deals: `python -m ptcg_exp.power --estimate reports/baseline/b0/ppo_s0.json reports/baseline/b0/ppo_s1.json`. *Pending until the reference run finishes (job 2052433).*
-- **What a per-arm number means:** games summed over the 8 verdict opponents, for one seed. arena_v1 gives 16,000 per seed (8 × 2,000), which resolves a few pp per seed (exact numbers follow from the measured sd).
-- **Smaller effects** need more deals (raise `games_per_pair`) or more seeds.
-- **Seed noise on top:** B0's three seeds differ from each other (measured with the reference run). An arm whose gain is below that needs more seeds, not more games.
+- **How the paired column was measured:** from two B0 PPO seeds on the same deals (`python -m ptcg_exp.power --estimate reports/baseline/b0/ppo_s0.json reports/baseline/b0/ppo_s1.json`).
+  - The sd of per-deal differences is 0.53–0.55 across the three seed pairs, i.e. a deal correlation of about 0.43.
+  - So shared deals need about 42% fewer games than independent deals.
+- **What a per-arm number means:** games summed over the 8 verdict opponents, for one seed.
+  - arena_v1 gives 16,000 per seed (8 × 2,000), so **one seed resolves about 1.2 pp** (95% CI ±0.8 pp).
+  - Games are not the bottleneck.
+- **Seeds are the bottleneck.** On the same deals, B0 PPO's pooled score is 0.638 / 0.601 / 0.629 for seeds 0 / 1 / 2: a seed sd of **1.9 pp**, with s1 vs s0 at −3.7 pp [−4.5, −2.9].
+  - So `compare vs` judges the all-seeds result with a Student-t interval over the per-seed differences, not with the deal-level CI.
+  - With 3 seeds, a gain needs to be roughly **≥ 4–5 pp** to count; 5 seeds bring that down to about 2.5 pp.
+  - For small effects, add seeds, not games.
 
 ## B0 reference numbers (arena_v1, 2,000 games per pair)
 
-*Pending: job 2052433 (`configs/baseline/arena_v1.yaml`) is queued; Eden's student nodes were down on 1 Dec.*
+Win rate (draw = ½), mean over seeds 0–2 ± half the range across seeds. Job 2052433, about 4 minutes per seed on 32 CPUs.
+
+| Opponent | B0 GBDT | B0 Transformer | B0 PPO |
+|---|---|---|---|
+| lucario_rule | 0.472 | 0.444 ± 0.007 | 0.562 ± 0.018 |
+| dragapult_rule | 0.435 | 0.431 ± 0.003 | 0.533 ± 0.034 |
+| iono_rule | 0.722 | 0.703 ± 0.004 | 0.759 ± 0.021 |
+| abomasnow_rule | 0.470 | 0.439 ± 0.017 | 0.529 ± 0.008 |
+| B0 GBDT | — | 0.484 ± 0.005 | 0.607 ± 0.032 |
+| held-out Dragapult GBDT | 0.559 | 0.538 ± 0.009 | 0.646 ± 0.025 |
+| held-out Iono GBDT | 0.751 | 0.728 ± 0.003 | 0.790 ± 0.025 |
+| held-out Abomasnow GBDT | 0.492 | 0.463 ± 0.013 | 0.558 ± 0.013 |
+| **pooled (8 verdict opponents)** | **0.558** | **0.529** (0.529 / 0.522 / 0.535) | **0.623** (0.638 / 0.601 / 0.629) |
+| head-to-head | vs Transformer 0.516; vs PPO 0.393 | vs PPO 0.368 ± 0.030 | |
+
+- **Sanity check:** the GBDT (a single model) scores identically in all three seed jobs. Same deals plus deterministic agents give the same games, so arena_v1 is exactly reproducible.
+- **Who beats whom:** PPO beats every opponent; the GBDT and Transformer don't.
 
 Per-deal outcomes: `reports/baseline/b0/<stage>_s<seed>.json` (produced by `python -m ptcg_exp.compare reference`).

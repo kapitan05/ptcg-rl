@@ -181,18 +181,37 @@ def head_to_head(candidate: Outcomes, baseline_label: str) -> JSON | None:
     return dict(opponent=baseline_label, games=n, win_rate=score / n, ci95=list(wilson(score, n)))
 
 
+# Two-sided 97.5% Student-t quantiles by degrees of freedom (seeds − 1).
+T975 = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262}
+
+
 def combine_seeds(results: list[JSON]) -> JSON:
-    """Mean of per-seed pooled differences; CI from the per-seed SEs (seeds as fixed)."""
+    """Across seeds: the verdict uses the spread of per-seed differences (Student t).
+
+    B0's own PPO seeds differ by up to ~4 pp on the same deals, while one seed's deal-level
+    CI is ~±0.8 pp, so seed variance dominates and a deal-only CI would overstate certainty.
+    `ci95_deals` (seeds treated as fixed) is kept for reference only.
+    """
     s = len(results)
-    diff = sum(r["pooled"]["diff"] for r in results) / s
-    se = math.sqrt(sum(r["pooled"]["se"] ** 2 for r in results)) / s
-    spread = (
-        math.sqrt(sum((r["pooled"]["diff"] - diff) ** 2 for r in results) / (s - 1))
-        if s > 1
-        else 0.0
+    diffs = [r["pooled"]["diff"] for r in results]
+    diff = sum(diffs) / s
+    deal_se = math.sqrt(sum(r["pooled"]["se"] ** 2 for r in results)) / s
+    deals = [diff - 1.96 * deal_se, diff + 1.96 * deal_se]
+    if s < 2:
+        return dict(
+            seeds=s,
+            diff=diff,
+            ci95=None,
+            ci95_deals=deals,
+            seed_sd=None,
+            verdict="need ≥2 seeds",
+        )
+    sd = math.sqrt(sum((d - diff) ** 2 for d in diffs) / (s - 1))
+    half = T975.get(s - 1, 1.96) * max(sd, deal_se * math.sqrt(s)) / math.sqrt(s)
+    lo, hi = diff - half, diff + half
+    return dict(
+        seeds=s, diff=diff, ci95=[lo, hi], ci95_deals=deals, seed_sd=sd, verdict=verdict(lo, hi)
     )
-    lo, hi = diff - 1.96 * se, diff + 1.96 * se
-    return dict(seeds=s, diff=diff, ci95=[lo, hi], seed_sd=spread, verdict=verdict(lo, hi))
 
 
 def _resolve(pattern: str, seed: int) -> Path:
@@ -261,10 +280,14 @@ def main() -> None:
                 f"[{h['ci95'][0]:.3f}, {h['ci95'][1]:.3f}]  n={h['games']}"
             )
     overall = combine_seeds(results)
-    print(
-        f"\nall seeds: {_pct(overall['diff'])} [{_pct(overall['ci95'][0])}, "
-        f"{_pct(overall['ci95'][1])}], seed sd {100 * overall['seed_sd']:.1f} → {overall['verdict']}"
-    )
+    if overall["ci95"] is None:
+        print(f"\nall seeds: {_pct(overall['diff'])} → {overall['verdict']}")
+    else:
+        print(
+            f"\nall seeds: {_pct(overall['diff'])} [{_pct(overall['ci95'][0])}, "
+            f"{_pct(overall['ci95'][1])}] (t over seeds), seed sd {100 * overall['seed_sd']:.1f}"
+            f" → {overall['verdict']}"
+        )
     if a.out:
         a.out.write_text(json.dumps(dict(seeds=results, overall=overall), indent=1) + "\n")
 

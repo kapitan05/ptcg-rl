@@ -569,3 +569,14 @@ def test_repo_b0_manifest_matches_lock() -> None:
     if baseline.LOCK.exists():
         locked = json.loads(baseline.LOCK.read_text())["files"]
         assert set(locked) == set(b.expand())
+
+
+def test_combine_seeds_uses_seed_spread() -> None:
+    """Tight per-seed CIs but disagreeing seeds → no detectable difference across seeds."""
+    res = [dict(pooled=dict(diff=d, se=0.004)) for d in (0.03, -0.01, 0.01)]
+    out = compare.combine_seeds(res)
+    assert out["ci95_deals"][0] > 0 and out["verdict"] == "no detectable difference"
+    agree = compare.combine_seeds(
+        [dict(pooled=dict(diff=d, se=0.004)) for d in (0.05, 0.06, 0.055)]
+    )
+    assert agree["verdict"] == "better"
