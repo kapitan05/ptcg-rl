@@ -82,7 +82,7 @@ The aim: detect a true gain of Δ win-rate points with 80% probability, at a two
 | 2 pp | 4,906 | 9,745 | *pending* |
 | 3 pp | 2,181 | 4,336 | *pending* |
 | 5 pp | 785 | 1,562 | *pending* |
-| 10 pp | 197 | 389 | *pending*0 |
+| 10 pp | 197 | 389 | *pending* |
 
 - **How the paired column was measured:** from B0 PPO seed 0 vs seed 1 on the same deals: `python -m ptcg_exp.power --estimate reports/baseline/b0/ppo_s0.json reports/baseline/b0/ppo_s1.json`. *Pending until the reference run finishes (job 2052433).*
 - **What a per-arm number means:** games summed over the 8 verdict opponents, for one seed. arena_v1 gives 16,000 per seed (8 × 2,000), which resolves a few pp per seed (exact numbers follow from the measured sd).
