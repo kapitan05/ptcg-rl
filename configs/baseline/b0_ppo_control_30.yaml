@@ -1,0 +1,9 @@
+# B0 PPO control, 30 more cycles (long version of b0_ppo_control.yaml). Rates cycles 6/12/18/24 (eval_cycles
+# index 5/11/17/23) and the final cycle 30, so the learning curve shows when an effect appears.
+# Compare PPO changes with THIS at the same cycle count, not with B0.
+extends: b0_ppo_control.yaml
+name: b0_ppo_control_30
+stages:
+  ppo:
+    cycles: 30
+    eval_cycles: [5, 11, 17, 23]

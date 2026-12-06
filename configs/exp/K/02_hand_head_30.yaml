@@ -1,0 +1,11 @@
+# K/02: B0 PPO + auxiliary opponent-hand loss, 30 more cycles. The ONLY difference from
+# configs/baseline/b0_ppo_control_30.yaml is hand_coefficient. Compare with ptcg_exp.compare vs against the
+# control's per-seed reference JSONs at the same cycle.
+extends: ../../baseline/b0_ppo_control_30.yaml
+name: hand_head_30
+owner: K
+question: Does training the policy to predict the opponent's hidden hand make it stronger (30 cycles)?
+hypothesis: A small auxiliary hand-prediction loss on the Global token improves win rate vs the PPO control; no effect is a valid result.
+stages:
+  ppo:
+    hand_coefficient: 0.1
