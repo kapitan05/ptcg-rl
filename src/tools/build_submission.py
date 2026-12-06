@@ -60,6 +60,19 @@ TRANSFORMER_CODE = (
 )
 
 
+def mark_packages(root: Path) -> None:
+    """Write an empty __init__.py in every directory under ``root`` (and in ``root`` itself).
+
+    Without them ``agents/`` is only a namespace package, which loses to any plain ``agents.py`` found
+    later on sys.path. Kaggle's own ``kaggle_environments/envs/lux_ai_s3/agents.py`` is such a module and
+    broke the first Transformer upload ("attempted relative import with no known parent package").
+    """
+    for directory in [root, *sorted(p for p in root.rglob("*") if p.is_dir())]:
+        marker = directory / "__init__.py"
+        if not marker.exists():
+            marker.write_text("")
+
+
 def build_transformer(checkpoint: Path, output: Path, cg: Path) -> Path:
     """Package the Lucario Transformer: NumPy main.py, model.npz, feature code, deck, cg."""
     from agents.mega_lucario.transformer.numpy_model import export_npz
@@ -76,6 +89,7 @@ def build_transformer(checkpoint: Path, output: Path, cg: Path) -> Path:
         target = output / "agents/mega_lucario" / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source / rel, target)
+    mark_packages(output / "agents")
     deck = (source / "deck.csv").read_text().split()
     if len(deck) != 60:
         raise ValueError("deck.csv must contain 60 card IDs")
