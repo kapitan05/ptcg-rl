@@ -10,6 +10,13 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 
+from agents.mega_lucario.ppo.hand import (
+    GlobalCapture,
+    HandHead,
+    check_hand_data,
+    hand_loss,
+    hand_targets,
+)
 from agents.mega_lucario.ppo.rollout import audit_behavior, batch, compute_gae, joint_stats
 from agents.mega_lucario.replay import sha256
 
@@ -232,6 +239,21 @@ def train(
         optimizer.load_state_dict(payload["optimizer_state"])
         for group in optimizer.param_groups:
             group.update(lr=config["learning_rate"], weight_decay=config["weight_decay"])
+    # Optional auxiliary opponent-hand head (off unless hand_coefficient > 0); see ppo/hand.py.
+    hand_coefficient = config.get("hand_coefficient", 0.0)
+    head = head_optimizer = capture = None
+    if hand_coefficient > 0:
+        check_hand_data(data, len(advantages))
+        head = HandHead().to(device).train()
+        head_optimizer = torch.optim.AdamW(
+            head.parameters(), lr=config["learning_rate"], weight_decay=config["weight_decay"]
+        )
+        if "hand_head" in payload:
+            head.load_state_dict(payload["hand_head"]["state_dict"])
+            head_optimizer.load_state_dict(payload["hand_head"]["optimizer_state"])
+            for group in head_optimizer.param_groups:
+                group.update(lr=config["learning_rate"], weight_decay=config["weight_decay"])
+        capture = GlobalCapture(model.norm)
     order = rng.permutation(training_indices)
     reports = []
     early_stopped = False
@@ -249,15 +271,18 @@ def train(
             break
         indices = order[start : start + config["batch_size"]]
         optimizer.zero_grad(set_to_none=True)
+        if head_optimizer is not None:
+            head_optimizer.zero_grad(set_to_none=True)
         record = {}
         micro = config.get("micro_batch_size", 128)
         if micro < 1:
             raise ValueError("micro_batch_size must be positive")
         for chunk in range(0, len(indices), micro):
             rows = indices[chunk : chunk + micro]
-            *stats, value_logits = joint_stats(
-                model, batch(data, rows, device), manifest["temperature"], distribution=True
-            )
+            b = batch(data, rows, device)
+            if capture is not None:
+                capture.clear()
+            *stats, value_logits = joint_stats(model, b, manifest["temperature"], distribution=True)
             tensors = [
                 torch.as_tensor(a[rows], device=device, dtype=torch.float32)
                 for a in (data["old_logp"], data["old_value"], advantages, returns)
@@ -269,6 +294,11 @@ def train(
                 .mean()
             )
             loss = loss + config["value_coefficient"] * distribution_loss
+            if head is not None:
+                target, valid = hand_targets(data, rows, device)
+                guess = hand_loss(head(capture.first(b["first"])), target, valid)
+                loss = loss + hand_coefficient * guess
+                metrics["hand_loss"] = guess
             metrics.update(loss=loss, distribution_loss=distribution_loss)
             if any(not torch.isfinite(v).all() for v in metrics.values()):
                 raise ValueError("Non-finite PPO loss")
@@ -281,6 +311,9 @@ def train(
         )
         previous = [p.detach().clone() for p in model.parameters()]
         optimizer.step()
+        if head_optimizer is not None:
+            torch.nn.utils.clip_grad_norm_(head.parameters(), config["max_grad_norm"])
+            head_optimizer.step()
         with torch.no_grad():
             step_sq = sum(
                 float((p - q).square().sum()) for p, q in zip(model.parameters(), previous)
@@ -307,12 +340,26 @@ def train(
         log_deltas = []
         holdout_values = []
         holdout_entropy = []
+        hand_sums = dict(loss=0.0, base=0.0, valid=0.0)
+        if head is not None:
+            head.eval()
+            seen = data["hand_valid"][training_indices]
+            rate = ((data["hand"][training_indices][seen] > 0).mean(0)).clip(1e-6, 1 - 1e-6)
+            rate = torch.as_tensor(rate, device=device, dtype=torch.float32)
         model.eval()
         for start in range(0, len(heldout), config.get("micro_batch_size", 128)):
             rows = heldout[start : start + config.get("micro_batch_size", 128)]
-            new_logp, new_value, new_entropy = joint_stats(
-                model, batch(data, rows, device), manifest["temperature"]
-            )
+            b = batch(data, rows, device)
+            if capture is not None:
+                capture.clear()
+            new_logp, new_value, new_entropy = joint_stats(model, b, manifest["temperature"])
+            if head is not None:
+                target, valid = hand_targets(data, rows, device)
+                logits = head(capture.first(b["first"]))
+                base = -(target * rate.log() + (1 - target) * (1 - rate).log()).mean(-1)
+                hand_sums["loss"] += float((hand_loss(logits, target, valid) * valid.sum()))
+                hand_sums["base"] += float((base * valid).sum())
+                hand_sums["valid"] += float(valid.sum())
             holdout_values.extend(new_value.cpu().tolist())
             holdout_entropy.extend(new_entropy.cpu().tolist())
             delta = new_logp - torch.as_tensor(
@@ -372,6 +419,15 @@ def train(
             entropy_updated_heldout=float(np.mean(holdout_entropy)),
         ),
         opponent_distribution=manifest["collection"],
+        hand_heldout=(
+            None
+            if head is None
+            else dict(
+                loss=hand_sums["loss"] / max(hand_sums["valid"], 1.0),
+                base_rate_loss=hand_sums["base"] / max(hand_sums["valid"], 1.0),
+                decisions=int(hand_sums["valid"]),
+            )
+        ),
         hardware=torch.cuda.get_device_name(0) if device == "cuda" else "CPU",
     )
     # Keep initialization provenance, but never present distillation metrics as PPO metrics.
@@ -394,6 +450,12 @@ def train(
         optimizer_state=optimizer.state_dict(),
         total_updates=payload.get("total_updates", 0) + len(reports),
     )
+    if head is not None:
+        capture.close()
+        result["hand_head"] = dict(
+            state_dict={k: v.detach().cpu() for k, v in head.state_dict().items()},
+            optimizer_state=head_optimizer.state_dict(),
+        )
     output.mkdir(parents=True, exist_ok=True)
     torch.save(result, output / "model.pt")
     report["checkpoint_sha256"] = sha256(output / "model.pt")

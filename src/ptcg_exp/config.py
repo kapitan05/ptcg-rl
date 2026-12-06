@@ -120,6 +120,8 @@ class PpoStage(Strict):
     # (0 = off, the repo default).
     kl_early_stop: float = 0.0
     league: League | None = None
+    # Weight of the auxiliary opponent-hand loss (0 = off, the repo default); see ppo/hand.py.
+    hand_coefficient: float = 0.0
 
 
 class EvalStage(Strict):
@@ -190,7 +192,11 @@ class ExperimentConfig(Strict):
         return hashlib.sha256(payload.encode()).hexdigest()
 
 
-_PPO_LATE_DEFAULTS: dict[str, object] = {"kl_early_stop": 0.0, "league": None}
+_PPO_LATE_DEFAULTS: dict[str, object] = {
+    "kl_early_stop": 0.0,
+    "league": None,
+    "hand_coefficient": 0.0,
+}
 
 
 def _merge(base: dict[str, object], override: dict[str, object]) -> dict[str, object]:

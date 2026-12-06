@@ -12,6 +12,7 @@ import numpy as np
 from agents.mega_lucario.gbdt.features import SCHEMA_ID, action_queries, check_deck
 from agents.mega_lucario.replay import decisions, inspect_replay, replay_schema, sha256
 from agents.mega_lucario.transformer.features import CONTRACT_ID, encode, token_indices, tokenize
+from agents.mega_lucario.transformer.scripts.hidden_labels import KINDS, card_kinds, label_rows
 
 if TYPE_CHECKING:
     from typing import Any
@@ -27,7 +28,7 @@ def _empty_scalars() -> dict[str, list[Any]]:
 
 
 def _extract_path(
-    path: Path, replay_dir: Path, behavior_id: str, temperature: float
+    path: Path, replay_dir: Path, behavior_id: str, temperature: float, hand_labels: bool = False
 ) -> dict[str, Any]:
     """Extract learner decisions from one replay file."""
     matrices = []
@@ -52,6 +53,14 @@ def _extract_path(
     )
     table = {c["cardId"]: c for c in json.loads((path.parent / "card_metadata.json").read_text())}
     records = list(decisions(path))
+    hand: list[list[int]] = []
+    hand_valid: list[bool] = []
+    hand_rows: dict[tuple[int, int], dict[str, int]] = {}
+    if hand_labels:  # opponent hand at the opponent's next decision (see hidden_labels.py)
+        kinds, ex = card_kinds(list(table.values()))
+        hand_rows = {
+            (r["seat"], r["step"]): r["hand_kinds"] for r in label_rows(records, header, kinds, ex)
+        }
     for seat, sampling in enumerate(header["sampling"]):
         if sampling is None:
             continue
@@ -87,6 +96,9 @@ def _extract_path(
             decision_offsets.append(len(sizes))
             for key in ("old_logp", "old_value", "old_entropy"):
                 scalars[key].append(stats[key])
+            found = hand_rows.get((seat, record["step"]))
+            hand.append([found[k] if found else 0 for k in KINDS])
+            hand_valid.append(found is not None)
             scalars["reward"].append(0.0)
             scalars["done"].append(False)
             scalars["episode"].append(episode)
@@ -115,6 +127,8 @@ def _extract_path(
         episodes=episodes,
         game=game,
         scalars=scalars,
+        hand=hand,
+        hand_valid=hand_valid,
         zero_queries=zero_queries,
         digest=digest,
         seed=header.get("seed"),
@@ -132,6 +146,8 @@ def combine_extracted(extracted: list[dict[str, Any] | None]) -> dict[str, Any]:
     episodes = []
     games = []
     scalars = _empty_scalars()
+    hand: list[list[int]] = []
+    hand_valid: list[bool] = []
     seen = set()
     seeded = set()
     zero_queries = 0
@@ -153,6 +169,8 @@ def combine_extracted(extracted: list[dict[str, Any] | None]) -> dict[str, Any]:
         targets.extend(item["targets"])
         decision_offsets.extend(query_base + offset for offset in item["decision_offsets"][1:])
         metadata.extend(item["metadata"])
+        hand.extend(item.get("hand", []))
+        hand_valid.extend(item.get("hand_valid", []))
         for episode in item["episodes"]:
             episodes.append(
                 dict(
@@ -176,12 +194,19 @@ def combine_extracted(extracted: list[dict[str, Any] | None]) -> dict[str, Any]:
         episodes=episodes,
         games=games,
         scalars=scalars,
+        hand=hand,
+        hand_valid=hand_valid,
         zero_queries=zero_queries,
     )
 
 
 def extract(
-    replay_dir: Path, output: Path, behavior_id: str, temperature: float, workers: int = 1
+    replay_dir: Path,
+    output: Path,
+    behavior_id: str,
+    temperature: float,
+    workers: int = 1,
+    hand_labels: bool = False,
 ) -> tuple[dict[str, NDArray[Any]], dict[str, Any]]:
     """Extract learner decisions, behavior statistics, and terminal-only rewards."""
     paths = sorted(replay_dir.rglob("game-*.jsonl"))
@@ -195,7 +220,7 @@ def extract(
     if workers == 1:
         extracted = []
         for index, path in enumerate(paths, start=1):
-            extracted.append(_extract_path(path, replay_dir, behavior_id, temperature))
+            extracted.append(_extract_path(path, replay_dir, behavior_id, temperature, hand_labels))
             if index == total_paths or index % 50 == 0:
                 percent = 100 * index / total_paths
                 decisions_so_far = sum(len(item["metadata"]) for item in extracted)
@@ -210,7 +235,9 @@ def extract(
         extracted = [None] * total_paths
         with ProcessPoolExecutor(max_workers=workers) as pool:
             futures = {
-                pool.submit(_extract_path, path, replay_dir, behavior_id, temperature): index
+                pool.submit(
+                    _extract_path, path, replay_dir, behavior_id, temperature, hand_labels
+                ): index
                 for index, path in enumerate(paths)
             }
             for future in as_completed(futures):
@@ -247,6 +274,9 @@ def extract(
         decision_offsets=np.asarray(decision_offsets, dtype=np.int64),
         query_offsets=np.r_[0, np.cumsum(sizes)],
     )
+    if hand_labels:
+        data["hand"] = np.asarray(combined["hand"], dtype=np.int8)
+        data["hand_valid"] = np.asarray(combined["hand_valid"], dtype=bool)
     for key, values in scalars.items():
         data[key] = np.asarray(
             values,

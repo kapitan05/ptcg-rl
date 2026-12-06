@@ -113,6 +113,7 @@ def collect(
     audit_threads: int = 1,
     opponent_weights: dict[str, float] | None = None,
     opponent_models: dict[str, str] | None = None,
+    hand_labels: bool = False,
 ) -> dict[str, Any]:
     """Freeze a policy, collect fresh sampled matches, and audit its behavior statistics."""
     if DEFAULTS["reward"] != {"win": 1.0, "draw": 0.0, "loss": -1.0, "intermediate": 0.0}:
@@ -321,7 +322,7 @@ def collect(
     ]
     print("PPO rollout extraction start", flush=True)
     data, manifest = extract(
-        output / "replays", output, sha256(checkpoint), temperature, extract_workers
+        output / "replays", output, sha256(checkpoint), temperature, extract_workers, hand_labels
     )
     print("PPO rollout behavior audit start", flush=True)
     manifest["audit"] = audit_behavior(model, data, temperature, threads=audit_threads)
@@ -382,6 +383,9 @@ if __name__ == "__main__":
     p.add_argument("--extract-workers", type=int, default=1)
     p.add_argument("--rollout-chunk-games", type=int, default=64)
     p.add_argument("--audit-threads", type=int, default=1)
+    p.add_argument(
+        "--hand-labels", action="store_true", help="store opponent-hand labels in rollout.npz"
+    )
     a = p.parse_args()
     roster = json.loads(a.opponent_config.read_text()) if a.opponent_config else {}
     collect(
@@ -401,4 +405,5 @@ if __name__ == "__main__":
         audit_threads=a.audit_threads,
         opponent_weights=roster.get("weights"),
         opponent_models=roster.get("models"),
+        hand_labels=a.hand_labels,
     )

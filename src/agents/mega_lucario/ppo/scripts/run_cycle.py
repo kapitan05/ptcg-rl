@@ -96,6 +96,7 @@ def main() -> None:
             audit_threads=a.audit_threads,
             opponent_weights=roster.get("weights"),
             opponent_models=roster.get("models"),
+            hand_labels=a.hand_coefficient > 0,
         )
         print(f"PPO cycle {cycle_number}/{a.cycles}: training start", flush=True)
         model, payload = load_checkpoint(current, CONTRACT_ID, DECK_COUNTS, NAMES)

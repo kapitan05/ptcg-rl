@@ -41,6 +41,12 @@ def add_training_args(p: argparse.ArgumentParser) -> None:
     for name in ("batch_size", "updates", "holdout_decisions", "micro_batch_size"):
         p.add_argument("--" + name.replace("_", "-"), type=int, default=DEFAULTS[name])
     p.add_argument("--audit-threads", type=int, default=1)
+    p.add_argument(
+        "--hand-coefficient",
+        type=float,
+        default=0.0,
+        help="Weight of the auxiliary opponent-hand loss (0=off; needs a rollout with hand labels)",
+    )
     p.add_argument("--device", choices=["cuda", "cpu"], default="cuda")
     p.add_argument("--kl-target", type=float, default=DEFAULTS["kl_target"])
     p.add_argument(
@@ -75,6 +81,8 @@ def training_config(a: argparse.Namespace, seed: int) -> dict[str, Any]:
             "kl_early_stop",
         )
     }
+    if a.hand_coefficient:  # absent when off, so existing run configs and hashes are unchanged
+        result["hand_coefficient"] = a.hand_coefficient
     result.update(
         seed=seed,
         epochs=1,

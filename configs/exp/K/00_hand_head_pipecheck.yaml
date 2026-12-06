@@ -1,0 +1,18 @@
+# K/00: toy 2-cycle PPO run with the auxiliary opponent-hand head ON. Proves plumbing only (labels
+# reach rollout.npz, hand loss is trained and logged, the checkpoint round-trips the head between
+# cycles, export/validation ignore it); it says nothing about strength. Run only the ppo stage:
+#   python -m ptcg_exp.run configs/exp/K/00_hand_head_pipecheck.yaml --seed 0 --stages ppo --submit
+extends: ../../baseline/b0_ppo_control.yaml
+name: hand_head_pipecheck
+owner: K
+question: pipeline
+hypothesis: Two PPO cycles with hand_coefficient 0.1 run, pass health, and report a hand loss below the base rate.
+seeds: [0]
+resources: {cpus: 16, mem: 64G, time: "03:00:00", gpus: 1}
+stages:
+  ppo:
+    cycles: 2
+    games: 300
+    updates: 8
+    workers: 16
+    hand_coefficient: 0.1

@@ -544,7 +544,10 @@ class Pipeline:
             else self.out["transformer_checkpoint"]
         )
         gbdt = str(ROOT / p.gbdt_model) if p.gbdt_model else self.out["gbdt_model"]
-        inputs = _hash(p.model_dump(), sha256(Path(ckpt)), sha256(Path(gbdt)), self.seed)
+        dump = p.model_dump()
+        if not p.hand_coefficient:  # field added later: leave earlier runs' stage hashes unchanged
+            del dump["hand_coefficient"]
+        inputs = _hash(dump, sha256(Path(ckpt)), sha256(Path(gbdt)), self.seed)
         if self.run.stage_done("ppo", inputs):
             return
         base = self.dir / "ppo"
@@ -643,6 +646,7 @@ class Pipeline:
                 self.cfg.health.kl_target,
                 "--kl-early-stop",
                 p.kl_early_stop,
+                *(["--hand-coefficient", p.hand_coefficient] if p.hand_coefficient else []),
                 *self._league_args(i, base),
             ),
             log,
