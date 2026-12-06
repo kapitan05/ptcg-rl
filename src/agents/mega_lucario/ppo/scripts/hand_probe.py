@@ -38,14 +38,17 @@ def replay_key(path: Path | str) -> PathKey:
     return Path(path).parts[-3:]
 
 
-def load_labels(path: Path) -> dict[tuple[PathKey, int, int], tuple[int, ...]]:
-    """Map (replay, seat, step) to the opponent's hand count per kind in ``KINDS``."""
+Label = tuple[tuple[int, ...], str]
+
+
+def load_labels(path: Path) -> dict[tuple[PathKey, int, int], Label]:
+    """Map (replay, seat, step) to (opponent's hand count per kind in ``KINDS``, opponent agent name)."""
     labels = {}
     with path.open() as stream:
         for line in stream:
             row = json.loads(line)
             key = (replay_key(row["replay"]), row["seat"], row["step"])
-            labels[key] = tuple(row["hand_kinds"][k] for k in KINDS)
+            labels[key] = (tuple(row["hand_kinds"][k] for k in KINDS), row["opponent"])
     return labels
 
 
@@ -64,22 +67,27 @@ def join_labels(
     metadata: list[dict[str, Any]],
     games: NDArray[np.int64],
     files: list[Path],
-    labels: dict[tuple[PathKey, int, int], tuple[int, ...]],
-) -> tuple[NDArray[np.int64], NDArray[np.int64]]:
-    """Return (decision indices with a label, their hand counts per kind).
+    labels: dict[tuple[PathKey, int, int], Label],
+) -> tuple[NDArray[np.int64], NDArray[np.int64], NDArray[np.str_]]:
+    """Return (decision indices with a label, their hand counts per kind, opponent names).
 
     The k-th distinct game in ``decisions.json`` is the k-th replay in sorted path order, because extraction
     reads ``sorted(rglob)`` and rejects replays without learner decisions.
     """
     if games.max() + 1 != len(files):
         raise ValueError(f"{games.max() + 1} games in decisions.json but {len(files)} replay files")
-    keep, counts = [], []
+    keep, counts, opponents = [], [], []
     for i, item in enumerate(metadata):
         found = labels.get((replay_key(files[games[i]]), item["seat"], item["step"]))
         if found is not None:
             keep.append(i)
-            counts.append(found)
-    return np.asarray(keep, dtype=np.int64), np.asarray(counts, dtype=np.int64)
+            counts.append(found[0])
+            opponents.append(found[1])
+    return (
+        np.asarray(keep, dtype=np.int64),
+        np.asarray(counts, dtype=np.int64),
+        np.asarray(opponents, dtype=str),
+    )
 
 
 @torch.no_grad()
@@ -137,8 +145,14 @@ def fit_probe(
     weight_decay: float = 1e-4,
     seed: int = 0,
     names: tuple[str, ...] = KINDS,
+    group_train: NDArray[np.int64] | None = None,
+    group_val: NDArray[np.int64] | None = None,
 ) -> dict[str, dict[str, float]]:
-    """Fit one logistic output per column (named by ``names``); report validation log-loss vs the base rate, and AUC."""
+    """Fit one logistic output per column (named by ``names``); report validation log-loss vs the base rate, and AUC.
+
+    With ``group_*`` (e.g. opponent ids) also report a stronger reference that predicts each group's own
+    training rate: it captures "which deck is this", so the probe's gain over it is knowledge beyond the deck.
+    """
     torch.manual_seed(seed)
     mean, std = x_train.mean(0), x_train.std(0) + 1e-6
     xt = torch.as_tensor((x_train - mean) / std)
@@ -163,7 +177,7 @@ def fit_probe(
     rate = torch.as_tensor(y_train.mean(0), dtype=torch.float32).clamp(1e-6, 1 - 1e-6)
     base = -(yv * rate.log() + (1 - yv) * (1 - rate).log()).mean(0)
     scores = logits.numpy()
-    return {
+    report = {
         k: {
             "prevalence": float(y_val[:, i].mean()),
             "base_logloss": float(base[i]),
@@ -173,6 +187,18 @@ def fit_probe(
         }
         for i, k in enumerate(names)
     }
+    if group_train is not None and group_val is not None:
+        count = int(max(group_train.max(), group_val.max())) + 1
+        rates = np.stack([y_train[group_train == g].mean(0) for g in range(count)]).clip(
+            1e-6, 1 - 1e-6
+        )
+        by_group = rates[group_val]
+        group_loss = -(y_val * np.log(by_group) + (~y_val) * np.log(1 - by_group)).mean(0)
+        for i, k in enumerate(names):
+            report[k]["group_base_logloss"] = float(group_loss[i])
+            report[k]["gain_over_group"] = float(group_loss[i] - probe[i])
+            report[k]["group_base_auc"] = auc(by_group[:, i], y_val[:, i])
+    return report
 
 
 def run(a: argparse.Namespace) -> dict[str, Any]:
@@ -184,20 +210,26 @@ def run(a: argparse.Namespace) -> dict[str, Any]:
         data = {k: arrays[k] for k in arrays.files}
     files = sorted((a.replay_dir or rollout / "replays").rglob("game-*.jsonl"))
     games = game_index(metadata)
-    indices, counts = join_labels(metadata, games, files, load_labels(a.labels))
+    indices, counts, opponents = join_labels(metadata, games, files, load_labels(a.labels))
     print(
         f"decisions {len(metadata)}, labelled {len(indices)} ({100 * len(indices) / len(metadata):.1f}%)"
     )
     if a.max_decisions:
         indices, counts = indices[: a.max_decisions], counts[: a.max_decisions]
+        opponents = opponents[: a.max_decisions]
     validation = games[indices] % 5 == 0  # whole games, ~20%
     y = counts > 0
+    usable = [i for i in range(len(KINDS)) if 0 < y[~validation][:, i].mean() < 1]
+    names = tuple(KINDS[i] for i in usable)
+    y = y[:, usable]
+    group = np.unique(opponents, return_inverse=True)[1]
     report: dict[str, Any] = {
         "decisions": len(metadata),
         "labelled": int(len(indices)),
         "train": int((~validation).sum()),
         "validation": int(validation.sum()),
         "validation_games": int(len(np.unique(games[indices][validation]))),
+        "skipped_constant_kinds": [k for k in KINDS if k not in names],
     }
     model, _ = load_checkpoint(a.checkpoint, CONTRACT_ID, DECK_COUNTS, NAMES)
     models = {"trained": model}
@@ -207,7 +239,13 @@ def run(a: argparse.Namespace) -> dict[str, Any]:
     for name, net in models.items():
         states = global_states(net, data, indices, a.batch, a.device)
         report[name] = fit_probe(
-            states[~validation], y[~validation], states[validation], y[validation]
+            states[~validation],
+            y[~validation],
+            states[validation],
+            y[validation],
+            names=names,
+            group_train=group[~validation],
+            group_val=group[validation],
         )
         print(name, json.dumps(report[name], indent=1))
     return report

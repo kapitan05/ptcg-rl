@@ -36,13 +36,14 @@ class HandProbe(unittest.TestCase):
         self.assertEqual(games.tolist(), [0, 0, 1])
         files = [Path("r/x-seat0/chunk-0/game-0.jsonl"), Path("r/x-seat1/chunk-0/game-0.jsonl")]
         labels = {
-            (replay_key(files[0]), 0, 2): (1, 0),
-            (replay_key(files[0]), 1, 3): (0, 2),
-            (replay_key(files[1]), 0, 9): (5, 5),  # no such decision: ignored
+            (replay_key(files[0]), 0, 2): ((1, 0), "iono"),
+            (replay_key(files[0]), 1, 3): ((0, 2), "iono"),
+            (replay_key(files[1]), 0, 9): ((5, 5), "dragapult"),  # no such decision: ignored
         }
-        keep, counts = join_labels(meta, games, files, labels)
+        keep, counts, opponents = join_labels(meta, games, files, labels)
         self.assertEqual(keep.tolist(), [0, 1])
         self.assertEqual(counts.tolist(), [[1, 0], [0, 2]])
+        self.assertEqual(opponents.tolist(), ["iono", "iono"])
         with self.assertRaises(ValueError):
             join_labels(meta, games, files[:1], labels)
 
@@ -66,6 +67,28 @@ class HandProbe(unittest.TestCase):
         self.assertGreater(first["auc"], 0.9)
         self.assertLess(abs(second["logloss_gain"]), 0.01)
         self.assertAlmostEqual(second["auc"], 0.5, delta=0.06)
+
+    def test_group_baseline_absorbs_what_the_group_explains(self) -> None:
+        """y depends only on the group: the probe beats the global rate but not the per-group rate."""
+        rng = np.random.default_rng(0)
+        group = rng.integers(0, 3, 6000)
+        x = np.eye(3, dtype=np.float32)[group] + 0.01 * rng.normal(size=(6000, 3)).astype(
+            np.float32
+        )
+        y = rng.random((6000, 1)) < np.array([0.1, 0.5, 0.9])[group][:, None]
+        report = fit_probe(
+            x[:4000],
+            y[:4000],
+            x[4000:],
+            y[4000:],
+            epochs=100,
+            names=("k",),
+            group_train=group[:4000],
+            group_val=group[4000:],
+        )["k"]
+        self.assertGreater(report["logloss_gain"], 0.15)
+        self.assertLess(abs(report["gain_over_group"]), 0.02)
+        self.assertGreater(report["group_base_auc"], 0.75)
 
     def test_global_state_is_the_global_row_of_the_final_norm(self) -> None:
         """Hooked states match a manual forward on the same padded tokens; the model is left unhooked."""
