@@ -17,6 +17,7 @@ from agents.mega_lucario.ppo.hand import (
     check_hand_data,
     hand_loss,
     hand_targets,
+    init_output_bias,
 )
 from agents.mega_lucario.transformer.model import ObservationTransformer
 from agents.mega_lucario.transformer.scripts.hidden_labels import KINDS
@@ -69,6 +70,20 @@ class HandHeadContracts(unittest.TestCase):
         capture.clear()
         capture.close()
         self.assertEqual(len(model.norm._forward_hooks), 0)
+
+    def test_head_starts_at_the_base_rate_of_each_kind(self) -> None:
+        """A fresh head must output each kind's average presence before any training."""
+        rng = np.random.default_rng(0)
+        hand = (rng.random((4000, len(KINDS))) < np.linspace(0.1, 0.9, len(KINDS))).astype(np.int8)
+        data = {"hand": hand, "hand_valid": rng.random(4000) < 0.9}
+        head = HandHead()
+        init_output_bias(head, data, np.arange(4000))
+        with torch.no_grad():
+            head.hidden.weight.zero_()
+            head.hidden.bias.zero_()
+            probability = torch.sigmoid(head(torch.randn(3, 128))).mean(0).numpy()
+        expected = (hand[data["hand_valid"]] > 0).mean(0)
+        np.testing.assert_allclose(probability, expected, atol=1e-3)
 
     def test_head_parameters_are_outside_the_exported_state_dict(self) -> None:
         """The head is a separate module, so the model checkpoint keeps its exact parameter count."""

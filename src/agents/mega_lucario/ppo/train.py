@@ -16,6 +16,7 @@ from agents.mega_lucario.ppo.hand import (
     check_hand_data,
     hand_loss,
     hand_targets,
+    init_output_bias,
 )
 from agents.mega_lucario.ppo.rollout import audit_behavior, batch, compute_gae, joint_stats
 from agents.mega_lucario.replay import sha256
@@ -245,14 +246,18 @@ def train(
     if hand_coefficient > 0:
         check_hand_data(data, len(advantages))
         head = HandHead().to(device).train()
+        # A fresh head needs a far larger step than the pretrained policy (PPO lr is ~3e-5).
+        hand_lr = config.get("hand_learning_rate", 1e-3)
         head_optimizer = torch.optim.AdamW(
-            head.parameters(), lr=config["learning_rate"], weight_decay=config["weight_decay"]
+            head.parameters(), lr=hand_lr, weight_decay=config["weight_decay"]
         )
         if "hand_head" in payload:
             head.load_state_dict(payload["hand_head"]["state_dict"])
             head_optimizer.load_state_dict(payload["hand_head"]["optimizer_state"])
             for group in head_optimizer.param_groups:
-                group.update(lr=config["learning_rate"], weight_decay=config["weight_decay"])
+                group.update(lr=hand_lr, weight_decay=config["weight_decay"])
+        else:
+            init_output_bias(head, data, training_indices)
         capture = GlobalCapture(model.norm)
     order = rng.permutation(training_indices)
     reports = []

@@ -47,6 +47,12 @@ def add_training_args(p: argparse.ArgumentParser) -> None:
         default=0.0,
         help="Weight of the auxiliary opponent-hand loss (0=off; needs a rollout with hand labels)",
     )
+    p.add_argument(
+        "--hand-learning-rate",
+        type=float,
+        default=1e-3,
+        help="Learning rate of the auxiliary hand head (a fresh head, unlike the pretrained policy)",
+    )
     p.add_argument("--device", choices=["cuda", "cpu"], default="cuda")
     p.add_argument("--kl-target", type=float, default=DEFAULTS["kl_target"])
     p.add_argument(
@@ -83,6 +89,7 @@ def training_config(a: argparse.Namespace, seed: int) -> dict[str, Any]:
     }
     if a.hand_coefficient:  # absent when off, so existing run configs and hashes are unchanged
         result["hand_coefficient"] = a.hand_coefficient
+        result["hand_learning_rate"] = a.hand_learning_rate
     result.update(
         seed=seed,
         epochs=1,

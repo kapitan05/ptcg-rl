@@ -78,6 +78,16 @@ def hand_loss(logits: torch.Tensor, target: torch.Tensor, valid: torch.Tensor) -
     return (per_decision * valid).sum() / valid.sum().clamp_min(1.0)
 
 
+def init_output_bias(
+    head: HandHead, data: dict[str, NDArray[Any]], rows: NDArray[np.integer[Any]]
+) -> None:
+    """Start the head at each kind's base rate so training only has to learn what beats the average."""
+    valid = data["hand_valid"][rows]
+    rate = (data["hand"][rows][valid] > 0).mean(0).clip(1e-3, 1 - 1e-3)
+    with torch.no_grad():
+        head.out.bias.copy_(torch.as_tensor(np.log(rate / (1 - rate)), dtype=torch.float32))
+
+
 def check_hand_data(data: dict[str, NDArray[Any]], decisions: int) -> None:
     """Fail explicitly when a rollout lacks well-formed hand labels."""
     if "hand" not in data or "hand_valid" not in data:
