@@ -1,0 +1,12 @@
+# K/03: hand head, cycles 31-60: continue each seed's K-hand_head_30 run from its final model.pt (weights,
+# optimizer state and the hand head itself). The ONLY difference from the control continuation
+# (configs/baseline/b0_ppo_control_30_cont.yaml) is hand_coefficient and the run it continues from.
+extends: ../../baseline/b0_ppo_control_30_cont.yaml
+name: hand_head_30_cont
+owner: K
+question: Does the hand-head gain persist or grow over cycles 31-60?
+hypothesis: The gain over the control at 30 cycles persists at 60 cycles; no effect is a valid result.
+stages:
+  ppo:
+    checkpoint: runs/K-hand_head_30-s{seed}-e82cc237/ppo/cycle-029/models/model.pt
+    hand_coefficient: 0.1
