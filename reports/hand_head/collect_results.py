@@ -39,6 +39,7 @@ ALL = re.compile(rf"^all seeds: {NUM} \[{NUM}, {NUM}\].*seed sd ([0-9.]+)")
 
 
 def run(*args: str) -> str:
+    """Run one `ptcg_exp.compare` subcommand under srun and return its stdout."""
     done = subprocess.run([*CMD, *args], env=ENV, capture_output=True, text=True)
     if done.returncode:
         raise SystemExit(f"FAILED: {' '.join(args)}\n{done.stderr[-800:]}")
@@ -50,11 +51,28 @@ for cycles, cand_run, cand_agent, ctrl_run, ctrl_agent in CHECKPOINTS:
     for s in (0, 1, 2):
         games = glob.glob(f"runs/{ctrl_run}-s{s}-*/eval/ratings/games.jsonl")
         assert len(games) == 1, (ctrl_run, s, games)
-        run("reference", "--games", games[0], "--agent", ctrl_agent.format(s=s),
-            "--out", str(OUT / f"ref_{cycles}_s{s}.json"))
-    text = run("vs", "--games", f"runs/{cand_run}-s{{seed}}-*/eval/ratings/games.jsonl",
-               "--candidate", cand_agent.replace("{s}", "{seed}"),
-               "--reference", str(OUT / f"ref_{cycles}_s{{seed}}.json"), "--seeds", "0", "1", "2")
+        run(
+            "reference",
+            "--games",
+            games[0],
+            "--agent",
+            ctrl_agent.format(s=s),
+            "--out",
+            str(OUT / f"ref_{cycles}_s{s}.json"),
+        )
+    text = run(
+        "vs",
+        "--games",
+        f"runs/{cand_run}-s{{seed}}-*/eval/ratings/games.jsonl",
+        "--candidate",
+        cand_agent.replace("{s}", "{seed}"),
+        "--reference",
+        str(OUT / f"ref_{cycles}_s{{seed}}.json"),
+        "--seeds",
+        "0",
+        "1",
+        "2",
+    )
     seed = None
     for line in text.splitlines():
         if m := HEADER.match(line):
@@ -64,13 +82,36 @@ for cycles, cand_run, cand_agent, ctrl_run, ctrl_agent in CHECKPOINTS:
         elif m := POOLED.match(line):
             rows.append([cycles, seed, "pooled", "", "", m[1], m[2], m[3], "deal-level"])
         elif m := ALL.match(line):
-            rows.append([cycles, "all", "pooled", "", "", m[1], m[2], m[3], f"t over seeds (seed sd {m[4]})"])
+            rows.append(
+                [
+                    cycles,
+                    "all",
+                    "pooled",
+                    "",
+                    "",
+                    m[1],
+                    m[2],
+                    m[3],
+                    f"t over seeds (seed sd {m[4]})",
+                ]
+            )
     print(f"checkpoint {cycles}: done", flush=True)
 
 with open(OUT / "all_results.csv", "w", newline="") as f:
     w = csv.writer(f)
-    w.writerow(["checkpoint_cycles", "seed", "opponent", "candidate_win_rate", "control_win_rate",
-                "diff_pp", "ci95_lo", "ci95_hi", "ci_type"])
+    w.writerow(
+        [
+            "checkpoint_cycles",
+            "seed",
+            "opponent",
+            "candidate_win_rate",
+            "control_win_rate",
+            "diff_pp",
+            "ci95_lo",
+            "ci95_hi",
+            "ci_type",
+        ]
+    )
     w.writerows(rows)
 print(f"{len(rows)} rows -> {OUT / 'all_results.csv'}")
 print("checkpoint seed diff lo hi (pooled only)")
