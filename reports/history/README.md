@@ -31,6 +31,8 @@ below 0), and it is reported with its interval.
 
 **Decided in advance.**
 - Cycles 6, 12, 18 and 24 only show the learning curve; they cannot replace cycle 30.
+- Training may continue to 60 cycles whatever cycle 30 shows (the control already has 60). Cycle 30
+  stays the main result; later checkpoints are reported as follow-up.
 - All seeds are reported; the best seed is never picked.
 - Results per opponent or deck are exploratory.
 - 3 seeds can detect a gain of about 4-5 pp. A smaller real gain may remain undetected.
