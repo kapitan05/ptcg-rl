@@ -264,6 +264,13 @@ class EventTest(unittest.TestCase):
         history = play(table(0, [], hand=7), table(1, [], hand=5))
         self.assertEqual(history.hand_change, 0)
 
+    def test_draw_after_mid_turn_decision(self) -> None:
+        """After a decision inside their turn, their draws still count until it ends."""
+        draw = dict(type=5, playerIndex=-1, attackId=-1, fromArea=-1, toArea=-1)
+        logs = (draw, dict(draw, type=2))
+        history = play(table(1, [], hand=4), table(2, [], hand=4), table(3, [], hand=5, logs=logs))
+        self.assertEqual(history.hand_change, 1)
+
     def test_prizes(self) -> None:
         """I take 2 by attacking at the end of turn 1, the opponent takes 1 in turn 2."""
         history = play(table(0, [], prizes=(0, 0)), table(1, []), table(3, [], prizes=(4, 5)))
