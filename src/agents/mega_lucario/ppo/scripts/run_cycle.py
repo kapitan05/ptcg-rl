@@ -11,11 +11,11 @@ import argparse
 import json
 
 from agents.mega_lucario.ppo.scripts.collect import (
-    CONTRACT_ID,
     DECK_COUNTS,
     DEFAULTS,
     NAMES,
     ROOT,
+    checkpoint_contract,
     collect,
     load_checkpoint,
 )
@@ -98,7 +98,7 @@ def main() -> None:
             opponent_models=roster.get("models"),
         )
         print(f"PPO cycle {cycle_number}/{a.cycles}: training start", flush=True)
-        model, payload = load_checkpoint(current, CONTRACT_ID, DECK_COUNTS, NAMES)
+        model, payload = load_checkpoint(current, checkpoint_contract(current), DECK_COUNTS, NAMES)
         training = train(
             model,
             payload,

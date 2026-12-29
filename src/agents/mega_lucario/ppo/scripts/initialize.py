@@ -11,14 +11,15 @@ import argparse
 import shutil
 
 from agents.mega_lucario.transformer.checkpoint import load_checkpoint
-from agents.mega_lucario.transformer.features import CONTRACT_ID, DECK_COUNTS, NAMES
+from agents.mega_lucario.transformer.features import DECK_COUNTS, NAMES
+from agents.mega_lucario.transformer.formats import checkpoint_contract
 
 
 def initialize(checkpoint: Path, output: Path) -> Path:
     """Validate and copy the starting Policy/Value checkpoint without changing weights."""
     if output.exists():
         raise ValueError("Initial PPO checkpoint already exists")
-    load_checkpoint(checkpoint, CONTRACT_ID, DECK_COUNTS, NAMES)
+    load_checkpoint(checkpoint, checkpoint_contract(checkpoint), DECK_COUNTS, NAMES)
     output.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(checkpoint, output)
     return output

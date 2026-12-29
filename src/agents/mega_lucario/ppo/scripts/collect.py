@@ -18,13 +18,14 @@ from dataclasses import dataclass
 from agents.mega_lucario.ppo.extract import extract
 from agents.mega_lucario.ppo.rollout import audit_behavior
 from agents.mega_lucario.ppo.scripts.initialize import (
-    CONTRACT_ID,
     DECK_COUNTS,
     NAMES,
     ROOT,
+    checkpoint_contract,
     load_checkpoint,
 )
 from agents.mega_lucario.replay import sha256
+from agents.mega_lucario.transformer.formats import CONTRACT_IDS, binary_agent, checkpoint_agent
 from agents.mega_lucario.transformer.scripts.export import export
 
 if TYPE_CHECKING:
@@ -164,7 +165,10 @@ def collect(
         raise ValueError("GBDT opponent requires --gbdt-model")
     if output.exists() and any(output.iterdir()):
         raise ValueError("Rollout output must be empty")
-    model, payload = load_checkpoint(checkpoint, CONTRACT_ID, DECK_COUNTS, NAMES)
+    learner = checkpoint_agent(checkpoint)
+    model, payload = load_checkpoint(
+        checkpoint, checkpoint_contract(checkpoint), DECK_COUNTS, NAMES
+    )
     if model.value_head is None:
         raise ValueError("Run ppo/scripts/initialize.py first")
     output.mkdir(parents=True, exist_ok=True)
@@ -187,16 +191,13 @@ def collect(
     def run(job: RolloutJob) -> list[dict[str, Any]]:
         """Run and validate one sampled opponent/seat match batch."""
         opponent, seat, count, offset = job.opponent, job.seat, job.count, job.offset
-        rival = (
-            "mega_lucario_transformer"
-            if opponent == "self" or opponent in opponent_models
-            else opponent
-        )
-        names = (
-            ["mega_lucario_transformer", rival]
-            if seat == 0
-            else [rival, "mega_lucario_transformer"]
-        )
+        if opponent == "self":
+            rival = learner
+        elif opponent in opponent_models:
+            rival = binary_agent(opponent_models[opponent])
+        else:
+            rival = opponent
+        names = [learner, rival] if seat == 0 else [rival, learner]
         command = [
             str(binary.resolve()),
             "--games",
@@ -210,11 +211,7 @@ def collect(
         ]
         for side, name in enumerate(names):
             letter = "a" if side == 0 else "b"
-            deck = (
-                "mega_lucario"
-                if name in ("mega_lucario_transformer", "mega_lucario_gbdt")
-                else name
-            )
+            deck = "mega_lucario" if name in (*CONTRACT_IDS, "mega_lucario_gbdt") else name
             command += [
                 f"--agent-{letter}",
                 name,
@@ -223,7 +220,7 @@ def collect(
             ]
             if side != seat and opponent in opponent_models:
                 command += [f"--model-{letter}", str(Path(opponent_models[opponent]).resolve())]
-            elif name == "mega_lucario_transformer":
+            elif name == learner:
                 command += [
                     f"--model-{letter}",
                     str((output / "behavior.bin").resolve()),
@@ -321,7 +318,7 @@ def collect(
     ]
     print("PPO rollout extraction start", flush=True)
     data, manifest = extract(
-        output / "replays", output, sha256(checkpoint), temperature, extract_workers
+        output / "replays", output, sha256(checkpoint), temperature, extract_workers, learner
     )
     print("PPO rollout behavior audit start", flush=True)
     manifest["audit"] = audit_behavior(model, data, temperature, threads=audit_threads)

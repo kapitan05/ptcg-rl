@@ -12,10 +12,10 @@ import argparse
 import json
 
 from agents.mega_lucario.ppo.scripts.collect import (
-    CONTRACT_ID,
     DECK_COUNTS,
     DEFAULTS,
     NAMES,
+    checkpoint_contract,
     load_checkpoint,
 )
 from agents.mega_lucario.ppo.scripts.train import add_training_args, train, training_config
@@ -51,7 +51,9 @@ def calibrate(
     results = []
     for index, rate in enumerate(rates):
         # Every candidate starts from exactly the same weights AND optimizer.
-        model, payload = load_checkpoint(checkpoint, CONTRACT_ID, DECK_COUNTS, NAMES)
+        model, payload = load_checkpoint(
+            checkpoint, checkpoint_contract(checkpoint), DECK_COUNTS, NAMES
+        )
         report = train(
             model,
             payload,

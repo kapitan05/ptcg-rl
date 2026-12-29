@@ -11,7 +11,14 @@ import numpy as np
 
 from agents.mega_lucario.gbdt.features import SCHEMA_ID, action_queries, check_deck
 from agents.mega_lucario.replay import decisions, inspect_replay, replay_schema, sha256
-from agents.mega_lucario.transformer.features import CONTRACT_ID, encode, token_indices, tokenize
+from agents.mega_lucario.transformer.features import encode, token_indices
+from agents.mega_lucario.transformer.formats import (
+    CONTRACT_IDS,
+    HISTORY_AGENT,
+    PLAIN_AGENT,
+    tokenize,
+)
+from agents.mega_lucario.transformer.history import History
 
 if TYPE_CHECKING:
     from typing import Any
@@ -27,7 +34,7 @@ def _empty_scalars() -> dict[str, list[Any]]:
 
 
 def _extract_path(
-    path: Path, replay_dir: Path, behavior_id: str, temperature: float
+    path: Path, replay_dir: Path, behavior_id: str, temperature: float, agent: str = PLAIN_AGENT
 ) -> dict[str, Any]:
     """Extract learner decisions from one replay file."""
     matrices = []
@@ -56,7 +63,7 @@ def _extract_path(
         if sampling is None:
             continue
         if (
-            header["agents"][seat] != "mega_lucario_transformer"
+            header["agents"][seat] != agent
             or header["models"][seat] != behavior_id
             or sampling["temperature"] != temperature
         ):
@@ -64,9 +71,12 @@ def _extract_path(
         check_deck(header["decks"][seat])
         begin = len(metadata)
         episode = len(episodes)
+        history = History() if agent == HISTORY_AGENT else None
         for record in records:
             if record["seat"] != seat:
                 continue
+            if history is not None:  # every decision counts, also those without queries
+                history.update(record["view"], table)
             queries = list(action_queries(record["observation"], record["action"], table))
             native = record.get("transformer_queries", [])
             stats = record.get("ppo")
@@ -78,7 +88,7 @@ def _extract_path(
             for q, cpp in zip(queries, native, strict=True):
                 if any(q[k] != cpp[k] for k in ("prefix", "options", "target")):
                     raise ValueError("PPO selection contract mismatch")
-                raw = tokenize(record["observation"], q["prefix"], table)
+                raw = tokenize(record["observation"], q["prefix"], table, history)
                 if not np.allclose(raw, np.asarray(cpp["features"]), atol=2e-6, rtol=2e-6):
                     raise ValueError("PPO feature mismatch")
                 matrices.append(encode(raw))
@@ -181,7 +191,12 @@ def combine_extracted(extracted: list[dict[str, Any] | None]) -> dict[str, Any]:
 
 
 def extract(
-    replay_dir: Path, output: Path, behavior_id: str, temperature: float, workers: int = 1
+    replay_dir: Path,
+    output: Path,
+    behavior_id: str,
+    temperature: float,
+    workers: int = 1,
+    agent: str = PLAIN_AGENT,
 ) -> tuple[dict[str, NDArray[Any]], dict[str, Any]]:
     """Extract learner decisions, behavior statistics, and terminal-only rewards."""
     paths = sorted(replay_dir.rglob("game-*.jsonl"))
@@ -195,7 +210,7 @@ def extract(
     if workers == 1:
         extracted = []
         for index, path in enumerate(paths, start=1):
-            extracted.append(_extract_path(path, replay_dir, behavior_id, temperature))
+            extracted.append(_extract_path(path, replay_dir, behavior_id, temperature, agent))
             if index == total_paths or index % 50 == 0:
                 percent = 100 * index / total_paths
                 decisions_so_far = sum(len(item["metadata"]) for item in extracted)
@@ -210,7 +225,7 @@ def extract(
         extracted = [None] * total_paths
         with ProcessPoolExecutor(max_workers=workers) as pool:
             futures = {
-                pool.submit(_extract_path, path, replay_dir, behavior_id, temperature): index
+                pool.submit(_extract_path, path, replay_dir, behavior_id, temperature, agent): index
                 for index, path in enumerate(paths)
             }
             for future in as_completed(futures):
@@ -259,7 +274,7 @@ def extract(
     (output / "decisions.json").write_text(json.dumps(metadata, separators=(",", ":")) + "\n")
     report = dict(
         format="ptcg-ppo-rollout-v1",
-        contract_id=CONTRACT_ID,
+        contract_id=CONTRACT_IDS[agent],
         behavior_sha256=behavior_id,
         temperature=temperature,
         games=games,

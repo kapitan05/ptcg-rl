@@ -11,11 +11,11 @@ sys.path.insert(0, str(ROOT / "src"))
 import argparse
 
 from agents.mega_lucario.ppo.scripts.collect import (
-    CONTRACT_ID,
     DECK_COUNTS,
     DEFAULTS,
     NAMES,
     ROOT,
+    checkpoint_contract,
     load_checkpoint,
 )
 from agents.mega_lucario.ppo.train import train
@@ -93,5 +93,7 @@ if __name__ == "__main__":
     p.add_argument("--seed", type=int, default=204)
     add_training_args(p)
     a = p.parse_args()
-    model, payload = load_checkpoint(a.checkpoint, CONTRACT_ID, DECK_COUNTS, NAMES)
+    model, payload = load_checkpoint(
+        a.checkpoint, checkpoint_contract(a.checkpoint), DECK_COUNTS, NAMES
+    )
     train(model, payload, a.checkpoint, a.rollout_dir, a.output_dir, training_config(a, a.seed))

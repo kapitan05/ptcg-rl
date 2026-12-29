@@ -21,10 +21,10 @@ sys.path.insert(0, str(ROOT / "src/tools"))
 from agents.mega_lucario.ppo.extract import combine_extracted
 from agents.mega_lucario.ppo.rollout import compute_gae, joint_stats
 from agents.mega_lucario.ppo.scripts.collect import RolloutJob, split_rollout_jobs
-from agents.mega_lucario.ppo.scripts.initialize import CONTRACT_ID, DECK_COUNTS, NAMES, initialize
+from agents.mega_lucario.ppo.scripts.initialize import DECK_COUNTS, NAMES, initialize
 from agents.mega_lucario.ppo.train import clipped_loss, distribution_targets, load_rollout
 from agents.mega_lucario.transformer.checkpoint import load_checkpoint
-from agents.mega_lucario.transformer.features import CONTRACT
+from agents.mega_lucario.transformer.features import CONTRACT, CONTRACT_ID
 from agents.mega_lucario.transformer.model import ARCHITECTURE, ObservationTransformer
 
 
