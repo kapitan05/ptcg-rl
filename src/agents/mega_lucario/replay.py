@@ -75,7 +75,7 @@ def decisions(path: Path | str) -> Iterator[dict[str, Any]]:
 
 def replay_schema(header: dict[str, Any]) -> str:
     """Return this agent's schema; mixed-deck replays carry one ID per seat."""
-    names = {"mega_lucario", "mega_lucario_gbdt", "mega_lucario_transformer"}
+    names = {f"mega_lucario{kind}" for kind in ("", "_gbdt", "_transformer", "_transformer_h")}
     schemas = header.get("schemas", [header.get("schema_id")] * 2)
     if len(schemas) != 2:
         raise ValueError("Replay needs two seat schemas")

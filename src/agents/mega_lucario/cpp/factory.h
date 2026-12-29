@@ -1,7 +1,7 @@
 #pragma once
 #include "policy.h"
 #include "../gbdt/cpp/policy.h"
-#include "../transformer/cpp/policy.h"
+#include "../transformer/cpp/history_policy.h"
 #include "training_trace.h"
 
 namespace official::mega_lucario {
@@ -34,6 +34,8 @@ inline AgentFactory factory(const std::string& name,const CardTableView& table,
         trees=std::make_shared<gbdt::Model>(path,lucario_schema::ID,lucario_schema::NAMES,counts);
     else if(name=="mega_lucario_transformer")
         neural=std::make_shared<transformer::Model>(path,lucario_schema::TRANSFORMER_ID,lucario_schema::ID,198,counts);
+    else if(name=="mega_lucario_transformer_h")
+        neural=std::make_shared<transformer::Model>(path,lucario_schema::TRANSFORMER_H_ID,lucario_schema::ID,198,counts);
     else if(name!="mega_lucario" || !path.empty())throw std::runtime_error("Invalid Lucario policy/model");
     AgentFactory result;
     result.schema_id=lucario_schema::ID;
@@ -43,7 +45,11 @@ inline AgentFactory factory(const std::string& name,const CardTableView& table,
         if(sampling.enabled && (!neural || !neural->has_value()))throw std::runtime_error("Sampling requires Transformer with Value");
         std::unique_ptr<Agent> inner;
         if(trees)inner=std::make_unique<GbdtPolicy>(table,deck,trees);
-        else if(neural)inner=std::make_unique<TransformerPolicy>(table,deck,neural,ppo::Sampling{sampling.enabled,sampling.seed,sampling.temperature});
+        else if(neural){
+            const ppo::Sampling config{sampling.enabled,sampling.seed,sampling.temperature};
+            if(name=="mega_lucario_transformer_h")inner=std::make_unique<TransformerHistoryPolicy>(table,deck,neural,config);
+            else inner=std::make_unique<TransformerPolicy>(table,deck,neural,config);
+        }
         else inner=std::make_unique<Policy>(table,deck);
         return std::make_unique<RecordedPolicy>(std::move(inner),table,trees,neural);
     };

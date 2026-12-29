@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "src"))
 from agents.mega_lucario.gbdt.rich_features import names as rich_names
 from agents.mega_lucario.transformer.features import CONTRACT_ID, SCORE_TIE_TOLERANCE
+from agents.mega_lucario.transformer.history_features import CONTRACT_ID as HISTORY_CONTRACT_ID
 
 SCHEMA_PATH = ROOT / "src/agents/mega_lucario/gbdt/schema.json"
 
@@ -34,6 +35,7 @@ def generate(output: Path) -> Path:
         f'inline constexpr char ID[] = "{hashlib.sha256(raw).hexdigest()}";',
         f"inline constexpr double TRANSFORMER_TIE = {SCORE_TIE_TOLERANCE};",
         f'inline constexpr char TRANSFORMER_ID[] = "{CONTRACT_ID}";',
+        f'inline constexpr char TRANSFORMER_H_ID[] = "{HISTORY_CONTRACT_ID}";',
         f'inline constexpr char VERSION[] = "{schema["version"]}";',
         f"inline constexpr std::array<int, {len(ids)}> IDS{{" + ",".join(map(str, ids)) + "};",
         f"inline constexpr std::array<int, {len(ids)}> COUNTS{{"

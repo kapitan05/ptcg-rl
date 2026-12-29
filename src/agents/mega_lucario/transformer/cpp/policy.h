@@ -6,8 +6,12 @@
 #include "../../ppo/cpp/sampling.h"
 
 namespace official::mega_lucario {
-class TransformerPolicy final : public Agent {
+class TransformerPolicy : public Agent {
+protected:
     const CardTableView& table;
+    // Token format of this agent; history_policy.h overrides it.
+    virtual lucario_tokens::Matrix encode(const Observation& obs) const {return lucario_tokens::tokenize(obs,{},table);}
+private:
     std::shared_ptr<const transformer::Model> model;
     ppo::Sampling sampling;
     std::mt19937 rng;
@@ -41,7 +45,7 @@ public:
             // Stochastic rollouts still evaluate Value and consume the same RNG.
             if(options.size()>1 || sampling.enabled){
                 if(last_tokens.empty()){
-                    last_tokens=lucario_tokens::tokenize(obs,{},table);
+                    last_tokens=encode(obs);
                     model->prepare(last_tokens,prepared);encoded=true;
                 }
                 lucario_tokens::set_prefix(last_tokens,obs,action);
@@ -65,7 +69,7 @@ public:
     }
     void write_training_record(std::ostream& out,const Observation& obs,const std::vector<int>& action) const override {
         if(!recorded || action!=last_action)throw std::runtime_error("Missing Transformer decision record");
-        auto rows=last_tokens.empty() ? lucario_tokens::tokenize(obs,{},table) : last_tokens;
+        auto rows=last_tokens.empty() ? encode(obs) : last_tokens;
         std::string buffer;buffer.reserve(rows.size()*198*8);
         buffer+=",\"transformer_queries\":[";
         for(std::size_t q=0;q<last_queries.size();++q){const auto& query=last_queries[q];
