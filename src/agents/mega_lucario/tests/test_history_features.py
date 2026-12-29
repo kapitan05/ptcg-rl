@@ -1,0 +1,50 @@
+"""Tests for token format v3 (v2 tokens plus game memory)."""
+
+from __future__ import annotations
+
+import unittest
+
+import numpy as np
+from test_gbdt_contracts import TABLE, observation
+from test_history import play, pokemon, table
+
+from agents.mega_lucario.transformer import features as v2
+from agents.mega_lucario.transformer import history_features as v3
+from agents.mega_lucario.transformer.history import NAMES, History
+
+
+class HistoryFeaturesTest(unittest.TestCase):
+    """The memory lands in free columns and changes nothing else."""
+
+    def setUp(self) -> None:
+        """Put one damaged Pokémon on the shared minimal observation."""
+        self.obs = observation()
+        self.obs["current"]["players"][0]["active"] = [dict(pokemon(1, 80), id=677)]
+
+    def test_empty_memory_equals_v2(self) -> None:
+        """With an empty memory both formats give the same table."""
+        old = v2.tokenize(self.obs, [], TABLE)
+        np.testing.assert_array_equal(v3.tokenize(self.obs, [], TABLE, History()), old)
+
+    def test_only_free_columns_change(self) -> None:
+        """Memory is squashed into columns that are zero in v2."""
+        history = play(table(1, [pokemon(1, 200)]), table(3, [pokemon(1, 80)]))
+        old = v2.tokenize(self.obs, [], TABLE)
+        new = v3.tokenize(self.obs, [], TABLE, history)
+        rows, columns = np.nonzero(new != old)
+        self.assertTrue((old[rows, columns] == 0).all())
+        end = v3.GLOBAL_START + len(NAMES)
+        for row, column in zip(rows, columns, strict=True):
+            in_global = row == 0 and v3.GLOBAL_START <= column < end
+            self.assertTrue(in_global or (1 <= row <= 6 and column == v3.BOARD_COLUMN))
+        for damage in (new[0, v3.GLOBAL_START], new[1, v3.BOARD_COLUMN]):
+            self.assertAlmostEqual(float(damage), float(np.log1p(120)), places=5)
+
+    def test_free_space(self) -> None:
+        """The memory fits before the card-count columns and has its own contract."""
+        self.assertLessEqual(v3.GLOBAL_START + len(NAMES), 102)
+        self.assertNotEqual(v3.CONTRACT_ID, v2.CONTRACT_ID)
+
+
+if __name__ == "__main__":
+    unittest.main()
