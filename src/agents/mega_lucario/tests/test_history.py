@@ -124,6 +124,37 @@ class DamageTest(unittest.TestCase):
         history = play(before, middle, table(3, [pokemon(2, 60, 80)], discard=(1,)))
         self.assertEqual(history.turn_damage, 90)
 
+    def test_devolution_does_not_repeat_damage(self) -> None:
+        """Removing the evolution card adds neither old damage nor a knockout."""
+        evolved = table(1, [pokemon(9, 220, 340, under=(1,))])
+        history = play(evolved, table(3, [pokemon(1, 10, 130)], discard=(9,)))
+        self.assertEqual(history.game_damage, 0)
+
+    def test_replayed_pokemon_starts_clean(self) -> None:
+        """Hit, returned to hand, played again in my turn: no damage on its row."""
+        again = table(3, [pokemon(2, 80, 80), pokemon(1, 200)])
+        history = play(
+            table(1, [pokemon(1, 200)]),
+            table(3, [pokemon(1, 80), pokemon(2, 80, 80)]),
+            table(3, [pokemon(2, 80, 80)]),
+            again,
+        )
+        self.assertEqual(history.board_damage(again), [0] * 6)
+        self.assertEqual(history.turn_damage, 120)
+
+    def test_two_hits_around_a_mid_turn_decision(self) -> None:
+        """Hits before and after a decision in the opponent's turn add up."""
+        last = table(3, [pokemon(1, 120)])
+        history = play(table(1, [pokemon(1, 200)]), table(2, [pokemon(1, 150)]), last)
+        self.assertEqual((history.turn_damage, history.board_damage(last)[0]), (80, 80))
+
+    def test_empty_active_keeps_rows(self) -> None:
+        """With no active Pokémon the first Board row is empty and the bench keeps its rows."""
+        after = table(2, [pokemon(1, 1), pokemon(2, 20, 80)])
+        after["current"]["players"][0]["active"] = []
+        history = play(table(1, [pokemon(1, 200), pokemon(2, 80, 80)]), after)
+        self.assertEqual(history.board_damage(after), [0, 60, 0, 0, 0, 0])
+
     def test_reset(self) -> None:
         """A new game starts from zero."""
         history = play(table(1, [pokemon(1, 200)]), table(3, [pokemon(1, 80)]))
@@ -158,6 +189,11 @@ class EventTest(unittest.TestCase):
         self.assertEqual(history.my_prizes_taken, 2)
         history.update(table(5, [], prizes=(3, 5)), CARDS)
         self.assertEqual((history.my_prizes_taken, history.opponent_prizes_taken), (1, 0))
+
+    def test_prize_taken_in_opponents_turn(self) -> None:
+        """Their Pokémon knocks itself out: my prize shows in my very next turn."""
+        history = play(table(1, []), table(2, []), table(3, [], prizes=(5, 6)))
+        self.assertEqual(history.my_prizes_taken, 1)
 
     def test_discard_kinds(self) -> None:
         """Only cards new since the opponent's turn began are counted, by kind."""

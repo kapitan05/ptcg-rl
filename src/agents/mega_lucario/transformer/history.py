@@ -80,10 +80,11 @@ class History:
         self.turn = 0
         self.opponent_turn = 0
         self.was_opponent_turn = False
-        self.pokemon: dict[int, tuple[int, int]] = {}  # top serial -> (hp, damage on it)
+        # My Pokémon at the previous decision: (serials, top serial, hp, damage on it).
+        self.pokemon: list[tuple[set[int], int, int, int]] = []
         self.turn_damage = 0
         self.game_damage = 0
-        self.damage_by_serial: dict[int, int] = {}
+        self.hits: list[tuple[set[int], int]] = []  # (serials, damage) in the latest turn
         self.attacked = 0
         self.game_attacks = 0
         self.opponent_hand = 0
@@ -106,14 +107,18 @@ class History:
         new_turn = latest != self.opponent_turn
         if new_turn:
             self.turn_damage = 0
-            self.damage_by_serial = {}
+            self.hits = []
             self.attacked = 0
             self.hand_change = 0
             self.opponent_prizes_taken = 0
             self.discarded = dict.fromkeys(KINDS, 0)
         prizes = (len(me["prize"]), len(opponent["prize"]))
         # Taking a prize shrinks your own pile; dealing prizes at setup grows it.
-        self._my_prizes_pending += max(0, self.prizes_left[0] - prizes[0])
+        taken = max(0, self.prizes_left[0] - prizes[0])
+        if self.was_opponent_turn:  # e.g. their Pokémon knocked itself out
+            self.my_prizes_taken += taken
+        else:
+            self._my_prizes_pending += taken
         if new_turn:  # my turn has ended, so its prize count is final
             self.my_prizes_taken, self._my_prizes_pending = self._my_prizes_pending, 0
         attacks = sum(
@@ -122,6 +127,9 @@ class History:
         )
         self.game_attacks += attacks
         self.attacked = int(self.attacked or attacks > 0)
+        # A Pokémon that left play and is played again later starts without its old hits.
+        alive = set().union(*(lineage(c) for c in in_play(me)))
+        self.hits = [hit for hit in self.hits if hit[0] & alive]
         # Changes made during my own turn are not the opponent's doing.
         if self.seen and (new_turn or self.was_opponent_turn):
             self._add_damage(me)
@@ -133,7 +141,9 @@ class History:
                 if card and card["serial"] not in self.opponent_discard:
                     for kind, types in KINDS.items():
                         self.discarded[kind] += cards[card["id"]]["cardType"] in types
-        self.pokemon = {c["serial"]: (c["hp"], max(0, c["maxHp"] - c["hp"])) for c in in_play(me)}
+        self.pokemon = [
+            (lineage(c), c["serial"], c["hp"], max(0, c["maxHp"] - c["hp"])) for c in in_play(me)
+        ]
         self.opponent_discard = {c["serial"] for c in opponent["discard"] if c}
         self.opponent_hand = opponent["handCount"]
         self.prizes_left = prizes
@@ -148,15 +158,14 @@ class History:
         for card in in_play(me):
             serials = lineage(card)
             alive |= serials
-            before = sum(self.pokemon[s][1] for s in serials if s in self.pokemon)
+            before = sum(old for others, _, _, old in self.pokemon if others & serials)
             damage = max(0, max(0, card["maxHp"] - card["hp"]) - before)
             if damage:
-                top = card["serial"]
-                self.damage_by_serial[top] = self.damage_by_serial.get(top, 0) + damage
+                self.hits.append((serials, damage))
                 self._count(damage)
         discarded = {c["serial"] for c in me["discard"] if c}
-        for serial, (hp, _) in self.pokemon.items():
-            if serial not in alive and serial in discarded:
+        for serials, top, hp, _ in self.pokemon:
+            if not serials & alive and top in discarded:
                 self._count(hp)
 
     def _count(self, damage: int) -> None:
@@ -165,7 +174,11 @@ class History:
         self.game_damage += damage
 
     def values(self) -> list[int]:
-        """Raw numbers for the Global row, in the order of `NAMES`."""
+        """Raw numbers for the Global row, in the order of `NAMES`.
+
+        `discarded_*` counts cards still in the pile: one that was discarded and taken back
+        before my next decision is not visible.
+        """
         return [
             self.turn_damage,
             self.game_damage,
@@ -183,6 +196,6 @@ class History:
         me = cur["players"][cur["yourIndex"]]
         board = [*(me["active"][:1] or [None]), *me["bench"]]
         damage = [
-            sum(self.damage_by_serial.get(s, 0) for s in lineage(c)) if c else 0 for c in board
+            sum(d for serials, d in self.hits if serials & lineage(c)) if c else 0 for c in board
         ]
         return damage + [0] * (6 - len(damage))
