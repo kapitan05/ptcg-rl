@@ -80,8 +80,8 @@ class History:
         self.turn = 0
         self.opponent_turn = 0
         self.was_opponent_turn = False
-        # My Pokémon at the previous decision: (serials, top serial, hp, damage on it).
-        self.pokemon: list[tuple[set[int], int, int, int]] = []
+        # My Pokémon at the previous decision: (serials, hp, damage on it).
+        self.pokemon: list[tuple[set[int], int, int]] = []
         self.turn_damage = 0
         self.game_damage = 0
         self.hits: list[tuple[set[int], int]] = []  # (serials, damage) in the latest turn
@@ -141,9 +141,7 @@ class History:
                 if card and card["serial"] not in self.opponent_discard:
                     for kind, types in KINDS.items():
                         self.discarded[kind] += cards[card["id"]]["cardType"] in types
-        self.pokemon = [
-            (lineage(c), c["serial"], c["hp"], max(0, c["maxHp"] - c["hp"])) for c in in_play(me)
-        ]
+        self.pokemon = [(lineage(c), c["hp"], max(0, c["maxHp"] - c["hp"])) for c in in_play(me)]
         self.opponent_discard = {c["serial"] for c in opponent["discard"] if c}
         self.opponent_hand = opponent["handCount"]
         self.prizes_left = prizes
@@ -158,14 +156,14 @@ class History:
         for card in in_play(me):
             serials = lineage(card)
             alive |= serials
-            before = sum(old for others, _, _, old in self.pokemon if others & serials)
+            before = sum(old for others, _, old in self.pokemon if others & serials)
             damage = max(0, max(0, card["maxHp"] - card["hp"]) - before)
             if damage:
                 self.hits.append((serials, damage))
                 self._count(damage)
         discarded = {c["serial"] for c in me["discard"] if c}
-        for serials, top, hp, _ in self.pokemon:
-            if not serials & alive and top in discarded:
+        for serials, hp, _ in self.pokemon:
+            if not serials & alive and serials & discarded:
                 self._count(hp)
 
     def _count(self, damage: int) -> None:

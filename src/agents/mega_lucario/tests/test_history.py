@@ -163,6 +163,11 @@ class DamageTest(unittest.TestCase):
         history = play(setup, table(3, [pokemon(1, 200)]))
         self.assertEqual(history.board_damage(setup), [0] * 6)
 
+    def test_devolved_and_knocked_out(self) -> None:
+        """The evolution card returns to hand and the basic under it is knocked out."""
+        before = table(1, [pokemon(9, 60, 150, under=(1,))])
+        self.assertEqual(play(before, table(3, [], discard=(1,))).turn_damage, 60)
+
     def test_reset(self) -> None:
         """A new game starts from zero."""
         history = play(table(1, [pokemon(1, 200)]), table(3, [pokemon(1, 80)]))
