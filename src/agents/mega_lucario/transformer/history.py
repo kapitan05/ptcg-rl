@@ -12,6 +12,8 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from typing import Any
 
+LOG_ATTACK = 15
+
 
 def opponent_turn(current: dict[str, Any]) -> int:
     """Number of the opponent's latest turn (running or finished); 0 if there was none."""
@@ -48,20 +50,46 @@ class History:
         self.turn_damage = 0
         self.game_damage = 0
         self.damage_by_serial: dict[int, int] = {}
+        self.attacked = 0
+        self.game_attacks = 0
+        self.opponent_hand = 0
+        self.hand_change = 0
+        self.prizes_left = (0, 0)  # mine, opponent's
+        self.opponent_prizes_taken = 0
+        self.my_prizes_taken = 0
+        self._my_prizes_pending = 0
 
     def update(self, obs: dict[str, Any]) -> None:
         """Compare this decision's table with the previous one, then remember it."""
         cur = obs["current"]
-        me = cur["players"][cur["yourIndex"]]
+        me, opponent = cur["players"][cur["yourIndex"]], cur["players"][1 - cur["yourIndex"]]
         latest = opponent_turn(cur)
         new_turn = latest != self.opponent_turn
         if new_turn:
             self.turn_damage = 0
             self.damage_by_serial = {}
+            self.attacked = 0
+            self.hand_change = 0
+            self.opponent_prizes_taken = 0
+        prizes = (len(me["prize"]), len(opponent["prize"]))
+        # Taking a prize shrinks your own pile; dealing prizes at setup grows it.
+        self._my_prizes_pending += max(0, self.prizes_left[0] - prizes[0])
+        if new_turn:  # my turn has ended, so its prize count is final
+            self.my_prizes_taken, self._my_prizes_pending = self._my_prizes_pending, 0
+        attacks = sum(
+            log["type"] == LOG_ATTACK and log["playerIndex"] != cur["yourIndex"]
+            for log in obs["logs"]
+        )
+        self.game_attacks += attacks
+        self.attacked = int(self.attacked or attacks > 0)
         # Changes made during my own turn are not the opponent's doing.
         if self.seen and (new_turn or self.was_opponent_turn):
             self._add_damage(me)
+            self.hand_change += opponent["handCount"] - self.opponent_hand
+            self.opponent_prizes_taken += max(0, self.prizes_left[1] - prizes[1])
         self.pokemon = {c["serial"]: (c["hp"], max(0, c["maxHp"] - c["hp"])) for c in in_play(me)}
+        self.opponent_hand = opponent["handCount"]
+        self.prizes_left = prizes
         self.opponent_turn = latest
         self.was_opponent_turn = cur["turn"] > 0 and cur["turn"] == latest
         self.seen = True
