@@ -1,0 +1,99 @@
+"""Memory of one player's game: what changed since that player's previous decisions.
+
+The observation shows only the current table. `History` compares it with the table at the
+previous decision and keeps a few counters about the opponent's latest turn. It reads only
+fields that the C++ arena also exposes, so training and play can compute identical numbers.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from typing import Any
+
+
+def opponent_turn(current: dict[str, Any]) -> int:
+    """Number of the opponent's latest turn (running or finished); 0 if there was none."""
+    turn = current["turn"]
+    if turn <= 0:
+        return 0
+    mine = (turn % 2 == 1) == (current["firstPlayer"] == current["yourIndex"])
+    return turn - 1 if mine else turn
+
+
+def in_play(player: dict[str, Any]) -> list[dict[str, Any]]:
+    """Visible Pokémon of one player: the active one first, then the bench."""
+    return [c for c in [*player["active"][:1], *player["bench"]] if c]
+
+
+def lineage(card: dict[str, Any]) -> set[int]:
+    """Serials of a Pokémon and the cards under it: evolving changes the top serial."""
+    return {card["serial"], *(c["serial"] for c in card.get("preEvolution", []) if c)}
+
+
+class History:
+    """Counters for one seat in one game. Call `update` exactly once per decision."""
+
+    def __init__(self) -> None:
+        """Start with empty memory."""
+        self.reset()
+
+    def reset(self) -> None:
+        """Forget everything; call at the start of every game."""
+        self.seen = False
+        self.opponent_turn = 0
+        self.was_opponent_turn = False
+        self.pokemon: dict[int, tuple[int, int]] = {}  # top serial -> (hp, damage on it)
+        self.turn_damage = 0
+        self.game_damage = 0
+        self.damage_by_serial: dict[int, int] = {}
+
+    def update(self, obs: dict[str, Any]) -> None:
+        """Compare this decision's table with the previous one, then remember it."""
+        cur = obs["current"]
+        me = cur["players"][cur["yourIndex"]]
+        latest = opponent_turn(cur)
+        new_turn = latest != self.opponent_turn
+        if new_turn:
+            self.turn_damage = 0
+            self.damage_by_serial = {}
+        # Changes made during my own turn are not the opponent's doing.
+        if self.seen and (new_turn or self.was_opponent_turn):
+            self._add_damage(me)
+        self.pokemon = {c["serial"]: (c["hp"], max(0, c["maxHp"] - c["hp"])) for c in in_play(me)}
+        self.opponent_turn = latest
+        self.was_opponent_turn = cur["turn"] > 0 and cur["turn"] == latest
+        self.seen = True
+
+    def _add_damage(self, me: dict[str, Any]) -> None:
+        """Add damage to my Pokémon; a knocked-out one counts with the HP it had left."""
+        alive: set[int] = set()
+        for card in in_play(me):
+            serials = lineage(card)
+            alive |= serials
+            before = sum(self.pokemon[s][1] for s in serials if s in self.pokemon)
+            damage = max(0, max(0, card["maxHp"] - card["hp"]) - before)
+            if damage:
+                top = card["serial"]
+                self.damage_by_serial[top] = self.damage_by_serial.get(top, 0) + damage
+                self._count(damage)
+        discarded = {c["serial"] for c in me["discard"] if c}
+        for serial, (hp, _) in self.pokemon.items():
+            if serial not in alive and serial in discarded:
+                self._count(hp)
+
+    def _count(self, damage: int) -> None:
+        """Add damage to the per-turn and per-game totals."""
+        self.turn_damage += damage
+        self.game_damage += damage
+
+    def board_damage(self, obs: dict[str, Any]) -> list[int]:
+        """Damage taken in the opponent's latest turn, for each of my six Board rows."""
+        cur = obs["current"]
+        me = cur["players"][cur["yourIndex"]]
+        board = [*(me["active"][:1] or [None]), *me["bench"]]
+        damage = [
+            sum(self.damage_by_serial.get(s, 0) for s in lineage(c)) if c else 0 for c in board
+        ]
+        return damage + [0] * (6 - len(damage))

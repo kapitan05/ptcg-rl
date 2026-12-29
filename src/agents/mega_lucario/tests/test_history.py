@@ -1,0 +1,111 @@
+"""Tests for the game memory: each one plays a few hand-made decisions."""
+
+from __future__ import annotations
+
+import unittest
+from typing import TYPE_CHECKING
+
+from agents.mega_lucario.transformer.history import History, opponent_turn
+
+if TYPE_CHECKING:
+    from typing import Any
+
+
+def pokemon(serial: int, hp: int, max_hp: int = 200, under: tuple[int, ...] = ()) -> dict[str, Any]:
+    """Create a Pokémon in play, optionally evolved from the cards `under` it."""
+    return dict(
+        id=678,
+        serial=serial,
+        playerIndex=0,
+        hp=hp,
+        maxHp=max_hp,
+        preEvolution=[dict(id=677, serial=s, playerIndex=0) for s in under],
+    )
+
+
+def cards(*items: tuple[int, int]) -> list[dict[str, Any]]:
+    """Create plain cards from (card id, serial) pairs."""
+    return [dict(id=i, serial=s, playerIndex=0) for i, s in items]
+
+
+def table(
+    turn: int, mine: list[dict[str, Any]], *, first: int = 0, discard: tuple[int, ...] = ()
+) -> dict[str, Any]:
+    """Create an observation for seat 0; `mine[0]` is the active Pokémon."""
+    me = dict(active=mine[:1], bench=mine[1:], discard=cards(*((678, s) for s in discard)))
+    opponent = dict(active=[], bench=[], discard=[])
+    return dict(
+        current=dict(turn=turn, yourIndex=0, firstPlayer=first, players=[me, opponent]), logs=[]
+    )
+
+
+class DamageTest(unittest.TestCase):
+    """Damage is measured over the opponent's latest turn and over the game."""
+
+    def play(self, *observations: dict[str, Any]) -> History:
+        """Feed the observations to a new memory, one decision each."""
+        history = History()
+        for obs in observations:
+            history.update(obs)
+        return history
+
+    def test_turn_owner(self) -> None:
+        """Odd turns belong to the player who goes first."""
+        self.assertEqual(
+            [opponent_turn(table(t, [])["current"]) for t in range(5)], [0, 0, 2, 2, 4]
+        )
+        second = [opponent_turn(table(t, [], first=1)["current"]) for t in range(5)]
+        self.assertEqual(second, [0, 1, 1, 3, 3])
+
+    def test_hp_drop_in_opponent_turn(self) -> None:
+        """HP 200 -> 80 on the active and 80 -> 20 on the bench."""
+        after = table(3, [pokemon(1, 80), pokemon(2, 20, 80)])
+        history = self.play(table(1, [pokemon(1, 200), pokemon(2, 80, 80)]), after)
+        self.assertEqual(history.board_damage(after), [120, 60, 0, 0, 0, 0])
+        self.assertEqual((history.turn_damage, history.game_damage), (180, 180))
+
+    def test_kept_during_my_turn_then_replaced(self) -> None:
+        """All my decisions see the damage; the next opponent turn starts from zero."""
+        start = [table(1, [pokemon(1, 200)]), table(3, [pokemon(1, 80)])]
+        history = self.play(*start, table(3, [pokemon(1, 80)]))
+        self.assertEqual((history.turn_damage, history.game_damage), (120, 120))
+        history.update(table(5, [pokemon(1, 50)]))
+        self.assertEqual((history.turn_damage, history.game_damage), (30, 150))
+
+    def test_own_turn_damage_ignored(self) -> None:
+        """Damage appearing within my own turn is not the opponent's."""
+        history = self.play(table(1, [pokemon(1, 200)]), table(1, [pokemon(1, 150)]))
+        self.assertEqual(history.game_damage, 0)
+
+    def test_evolution_keeps_damage(self) -> None:
+        """An evolved Pokémon has a new serial but remembers the hit."""
+        evolved = table(3, [pokemon(9, 220, 340, under=(1,))])
+        history = self.play(table(1, [pokemon(1, 200)]), table(3, [pokemon(1, 80)]), evolved)
+        self.assertEqual(history.board_damage(evolved)[0], 120)
+        self.assertEqual(history.game_damage, 120)
+
+    def test_knockout_counts_remaining_hp(self) -> None:
+        """A knocked-out Pokémon adds the HP it had; one returned to hand adds nothing."""
+        before = table(1, [pokemon(1, 70), pokemon(2, 80, 80)])
+        history = self.play(before, table(3, [pokemon(2, 80, 80)], discard=(1,)))
+        self.assertEqual(history.turn_damage, 70)
+        self.assertEqual(self.play(before, table(3, [pokemon(2, 80, 80)])).turn_damage, 0)
+
+    def test_decision_inside_opponent_turn(self) -> None:
+        """Replacing a knocked-out Pokémon mid-turn must not lose or double damage."""
+        before = table(1, [pokemon(1, 70), pokemon(2, 80, 80)])
+        middle = table(2, [pokemon(2, 80, 80)], discard=(1,))
+        history = self.play(before, middle, table(3, [pokemon(2, 60, 80)], discard=(1,)))
+        self.assertEqual(history.turn_damage, 90)
+
+    def test_reset(self) -> None:
+        """A new game starts from zero."""
+        history = self.play(table(1, [pokemon(1, 200)]), table(3, [pokemon(1, 80)]))
+        history.reset()
+        first = table(3, [pokemon(1, 10)])
+        history.update(first)
+        self.assertEqual((history.game_damage, history.board_damage(first)), (0, [0] * 6))
+
+
+if __name__ == "__main__":
+    unittest.main()
