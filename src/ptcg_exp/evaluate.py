@@ -30,11 +30,16 @@ PROTOCOL_DEALS = {"rating_v1": "pair_stride", "arena_v1": "shared"}
 
 def agent_for(path: str) -> str:
     """Arena agent for a model file: the deck comes from the path (`outputs/<deck>/...`),
-    defaulting to mega_lucario; the kind (GBDT or Transformer) from the suffix."""
+    defaulting to mega_lucario; the kind (GBDT or Transformer) from the suffix. An existing
+    Lucario Transformer file also tells whether it uses game memory (`..._transformer_h`)."""
     p = Path(path)
     if p.suffix not in AGENT_FOR_SUFFIX:
         raise ValueError(f"Unknown model type: {path}")
     deck = next((d for d in DECKS[1:] if d in p.parts), "mega_lucario")
+    if deck == "mega_lucario" and p.suffix == ".bin" and p.is_file():
+        from agents.mega_lucario.transformer.formats import binary_agent
+
+        return binary_agent(p)
     return f"{deck}_{AGENT_FOR_SUFFIX[p.suffix]}"
 
 

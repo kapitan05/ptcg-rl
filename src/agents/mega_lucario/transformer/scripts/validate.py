@@ -16,6 +16,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from agents.mega_lucario.replay import sha256
+from agents.mega_lucario.transformer.formats import checkpoint_agent
 from agents.mega_lucario.transformer.scripts.audit import ROOT, audit
 
 if TYPE_CHECKING:
@@ -39,10 +40,11 @@ def validate(
     if workers < 1 or threads < 1:
         raise ValueError("validation workers and threads must be positive")
     output.mkdir(parents=True, exist_ok=True)
+    agent, teacher = checkpoint_agent(checkpoint), "mega_lucario_gbdt"
     matchups = [
-        ("mega_lucario_transformer", "mega_lucario_gbdt"),
-        ("mega_lucario_gbdt", "mega_lucario_transformer"),
-        ("mega_lucario_transformer", "mega_lucario_transformer"),
+        (agent, teacher),
+        (teacher, agent),
+        (agent, agent),
     ]
     results_by_matchup: list[list[dict[str, Any]] | None] = [None] * len(matchups)
     with tempfile.TemporaryDirectory() as temporary:
@@ -71,7 +73,7 @@ def validate(
             for seat, name in (("a", a), ("b", b)):
                 command += [
                     f"--model-{seat}",
-                    str(standalone if name.endswith("_transformer") else teacher_model.resolve()),
+                    str(standalone if name == agent else teacher_model.resolve()),
                 ]
             return command
 

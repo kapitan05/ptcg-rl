@@ -20,13 +20,14 @@ import torch
 from agents.mega_lucario.gbdt.features import DECK_COUNTS, SCHEMA_ID, action_queries, check_deck
 from agents.mega_lucario.replay import decisions, inspect_replay, replay_schema, sha256
 from agents.mega_lucario.transformer.checkpoint import load_checkpoint
-from agents.mega_lucario.transformer.features import (
-    CONTRACT_ID,
-    NAMES,
-    encode,
-    token_indices,
+from agents.mega_lucario.transformer.features import NAMES, encode, token_indices
+from agents.mega_lucario.transformer.formats import (
+    CONTRACT_IDS,
+    HISTORY_AGENT,
+    checkpoint_agent,
     tokenize,
 )
+from agents.mega_lucario.transformer.history import History
 from agents.mega_lucario.transformer.model import select_logits
 from agents.mega_lucario.transformer.train import load_split
 
@@ -85,13 +86,15 @@ def audit(
     if threads < 1:
         raise ValueError("audit threads must be positive")
     torch.set_num_threads(threads)
-    model, metadata = load_checkpoint(checkpoint, CONTRACT_ID, DECK_COUNTS, NAMES)
+    agent = checkpoint_agent(checkpoint)
+    contract_id = CONTRACT_IDS[agent]
+    model, metadata = load_checkpoint(checkpoint, contract_id, DECK_COUNTS, NAMES)
     identity = sha256(checkpoint)
     # Export stores float32 tensors; evaluate those tensors in double as C++ does.
     float_model = copy.deepcopy(model)
     model = model.double()
     report = dict(
-        contract_id=CONTRACT_ID,
+        contract_id=contract_id,
         model_id=identity,
         bin_sha256=sha256(binary_model),
         atol=ATOL,
@@ -116,7 +119,7 @@ def audit(
         if replay_schema(header) != SCHEMA_ID:
             raise ValueError("Replay schema mismatch")
         for seat, name in enumerate(header["agents"]):
-            if name == "mega_lucario_transformer":
+            if name == agent:
                 check_deck(header["decks"][seat])
                 if header["models"][seat] != identity:
                     raise ValueError("Wrong replay model")
@@ -124,9 +127,13 @@ def audit(
             c["cardId"]: c for c in json.loads((path.parent / "card_metadata.json").read_text())
         }
         used = False
+        memories = (History(), History()) if agent == HISTORY_AGENT else None
         for record in decisions(path):
-            if record["agent"] != "mega_lucario_transformer":
+            if record["agent"] != agent:
                 continue
+            history = memories[record["seat"]] if memories else None
+            if history is not None:
+                history.update(record["view"], table)
             used = True
             report["decisions"] += 1
             queries = list(action_queries(record["observation"], record["action"], table))
@@ -136,7 +143,7 @@ def audit(
             for query, cpp in zip(queries, native, strict=True):
                 if any(query[k] != cpp[k] for k in ("prefix", "options", "target")):
                     raise ValueError("Selection contract mismatch")
-                raw = tokenize(record["observation"], query["prefix"], table)
+                raw = tokenize(record["observation"], query["prefix"], table, history)
                 indices = token_indices(record["observation"], query["options"])
                 if not np.allclose(raw, np.asarray(cpp["features"]), atol=2e-6, rtol=2e-6):
                     raise ValueError("Feature mismatch")
@@ -178,7 +185,7 @@ def audit(
     if feature_dir is not None:
         manifest = json.loads((feature_dir / "manifest.json").read_text())
         if (
-            manifest["contract_id"] != CONTRACT_ID
+            manifest["contract_id"] != contract_id
             or sha256(feature_dir / "manifest.json") != metadata["dataset_sha256"]
         ):
             raise ValueError("Checkpoint/feature dataset mismatch")

@@ -55,9 +55,10 @@ def score(canary: Path, checkpoint: Path, batch_size: int = 256) -> np.ndarray:
     """Return float64 masked logits of a checkpoint on the canary set (CPU, deterministic)."""
     from agents.mega_lucario.gbdt.features import DECK_COUNTS
     from agents.mega_lucario.transformer.checkpoint import load_checkpoint
-    from agents.mega_lucario.transformer.features import CONTRACT_ID, NAMES
+    from agents.mega_lucario.transformer.features import NAMES
+    from agents.mega_lucario.transformer.formats import checkpoint_contract
 
-    model, _ = load_checkpoint(checkpoint, CONTRACT_ID, DECK_COUNTS, NAMES)
+    model, _ = load_checkpoint(checkpoint, checkpoint_contract(checkpoint), DECK_COUNTS, NAMES)
     model = model.double().eval()
     with np.load(canary) as d:
         x, mask = d["x"], d["mask"]

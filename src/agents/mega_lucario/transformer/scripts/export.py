@@ -12,22 +12,21 @@ import struct
 
 from agents.mega_lucario.replay import sha256
 from agents.mega_lucario.transformer.checkpoint import load_checkpoint
-from agents.mega_lucario.transformer.features import CONTRACT_ID, DECK_COUNTS, NAMES, SCHEMA_ID
-from agents.mega_lucario.transformer.history_features import CONTRACT_ID as HISTORY_CONTRACT_ID
+from agents.mega_lucario.transformer.features import DECK_COUNTS, NAMES, SCHEMA_ID
+from agents.mega_lucario.transformer.formats import BINARY_MAGIC, checkpoint_contract
 from agents.mega_lucario.transformer.model import ARCHITECTURE
 
-MAGIC = b"PTCG_TFM_V3\0\0\0\0\0"
 
-
-def export(checkpoint: Path, output: Path, contract_id: str = CONTRACT_ID) -> None:
+def export(checkpoint: Path, output: Path) -> None:
     """Write a validated checkpoint to the native little-endian binary format."""
     if checkpoint.resolve() == output.resolve():
         raise ValueError("Checkpoint and binary output must differ")
+    contract_id = checkpoint_contract(checkpoint)
     model, _ = load_checkpoint(checkpoint, contract_id, DECK_COUNTS, NAMES)
     output.parent.mkdir(parents=True, exist_ok=True)
     temporary = output.with_suffix(output.suffix + ".tmp")
     with temporary.open("wb") as f:
-        f.write(MAGIC)
+        f.write(BINARY_MAGIC)
         f.write(contract_id.encode())
         f.write(SCHEMA_ID.encode())
         f.write(sha256(checkpoint).encode())
@@ -58,8 +57,5 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--checkpoint", type=Path, required=True)
     p.add_argument("--output", type=Path, required=True)
-    p.add_argument(
-        "--history", action="store_true", help="token format v3, for mega_lucario_transformer_h"
-    )
     a = p.parse_args()
-    export(a.checkpoint, a.output, HISTORY_CONTRACT_ID if a.history else CONTRACT_ID)
+    export(a.checkpoint, a.output)
