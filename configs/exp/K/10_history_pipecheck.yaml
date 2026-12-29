@@ -1,0 +1,17 @@
+# K/10: toy 2-cycle PPO run with the game memory. Proves plumbing on the cluster only (GPU, resume
+# between cycles, health checks); it says nothing about strength. Run only the ppo stage:
+#   python -m ptcg_exp.run configs/exp/K/10_history_pipecheck.yaml --seed 0 --stages ppo --submit
+extends: ../../baseline/b0_ppo_control.yaml
+name: history_pipecheck
+owner: K
+question: pipeline
+hypothesis: Two PPO cycles of mega_lucario_transformer_h run and pass the health checks.
+seeds: [0]
+resources: {cpus: 16, mem: 64G, time: "03:00:00", gpus: 1}
+stages:
+  ppo:
+    checkpoint: results/history_start/s{seed}/model.pt
+    cycles: 2
+    games: 300
+    updates: 8
+    workers: 16

@@ -1,0 +1,13 @@
+# K/11: B0 PPO + game memory, 30 more cycles. The ONLY difference from
+# configs/baseline/b0_ppo_control_30.yaml is the starting checkpoint: the same B0 PPO weights
+# converted by transformer/scripts/add_history.py (token format v3, memory weights zero). The
+# format in the checkpoint selects the agent mega_lucario_transformer_h.
+# Rules fixed before the run: reports/history/README.md.
+extends: ../../baseline/b0_ppo_control_30.yaml
+name: history_30
+owner: K
+question: Does a memory of past turns make the PPO agent stronger?
+hypothesis: Twelve memory numbers improve the win rate vs the PPO control; no effect is a valid result.
+stages:
+  ppo:
+    checkpoint: results/history_start/s{seed}/model.pt
