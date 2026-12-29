@@ -170,6 +170,14 @@ class EventTest(unittest.TestCase):
         history.update(table(5, [], dropped=new), CARDS)
         self.assertEqual(sum(history.discarded.values()), 0)
 
+    def test_setup_is_not_the_opponents_turn(self) -> None:
+        """Going second: 3 cards benched and 1 drawn in setup, then 1 drawn in turn 1."""
+        bench = dict(type=7, playerIndex=1, attackId=-1, fromArea=2, toArea=5)
+        draw = dict(type=5, playerIndex=-1, attackId=-1, fromArea=-1, toArea=-1)
+        logs = (bench, bench, bench, draw, dict(draw, type=2), draw)
+        history = play(table(0, [], first=1, hand=7), table(2, [], first=1, hand=6, logs=logs))
+        self.assertEqual(history.hand_change, 1)
+
     def test_values_order(self) -> None:
         """`values` follows NAMES: 11 numbers, all zero in a new game."""
         self.assertEqual(History().values(), [0] * 11)

@@ -12,7 +12,10 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from typing import Any
 
+LOG_TURN_START = 2
+LOG_OPPONENT_DRAW = 5
 LOG_ATTACK = 15
+HAND = 2  # area code in card-move events
 # Card kinds (`cardType` in the card metadata) counted in the opponent's discard pile.
 KINDS = dict(item=(1,), supporter=(3,), energy=(5, 6), pokemon=(0,))
 # Order of `History.values`; part of the token contract.
@@ -47,6 +50,23 @@ def lineage(card: dict[str, Any]) -> set[int]:
     return {card["serial"], *(c["serial"] for c in card.get("preEvolution", []) if c)}
 
 
+def setup_hand_change(obs: dict[str, Any]) -> int:
+    """Change of the opponent's hand between my last setup decision and turn 1.
+
+    The opponent may still place Pokémon (or redraw) after my last setup decision; that is
+    not part of their first turn.
+    """
+    change = 0
+    for log in obs["logs"]:
+        if log["type"] == LOG_TURN_START:
+            break
+        if log["type"] == LOG_OPPONENT_DRAW:
+            change += 1
+        elif log.get("playerIndex") == 1 - obs["current"]["yourIndex"]:
+            change += (log.get("toArea") == HAND) - (log.get("fromArea") == HAND)
+    return change
+
+
 class History:
     """Counters for one seat in one game. Call `update` exactly once per decision."""
 
@@ -57,6 +77,7 @@ class History:
     def reset(self) -> None:
         """Forget everything; call at the start of every game."""
         self.seen = False
+        self.turn = 0
         self.opponent_turn = 0
         self.was_opponent_turn = False
         self.pokemon: dict[int, tuple[int, int]] = {}  # top serial -> (hp, damage on it)
@@ -105,6 +126,8 @@ class History:
         if self.seen and (new_turn or self.was_opponent_turn):
             self._add_damage(me)
             self.hand_change += opponent["handCount"] - self.opponent_hand
+            if self.turn == 0:
+                self.hand_change -= setup_hand_change(obs)
             self.opponent_prizes_taken += max(0, self.prizes_left[1] - prizes[1])
             for card in opponent["discard"]:
                 if card and card["serial"] not in self.opponent_discard:
@@ -114,6 +137,7 @@ class History:
         self.opponent_discard = {c["serial"] for c in opponent["discard"] if c}
         self.opponent_hand = opponent["handCount"]
         self.prizes_left = prizes
+        self.turn = cur["turn"]
         self.opponent_turn = latest
         self.was_opponent_turn = cur["turn"] > 0 and cur["turn"] == latest
         self.seen = True
