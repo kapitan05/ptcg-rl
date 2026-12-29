@@ -40,6 +40,24 @@ class HistoryFeaturesTest(unittest.TestCase):
         for damage in (new[0, v3.GLOBAL_START], new[1, v3.BOARD_COLUMN]):
             self.assertAlmostEqual(float(damage), float(np.log1p(120)), places=5)
 
+    def test_exact_layout(self) -> None:
+        """Every number has a fixed column; written out literally as the C++ twin must match."""
+        history = History()
+        history.turn_damage = 120
+        history.game_damage = 340
+        history.attacked = 1
+        history.game_attacks = 3
+        history.opponent_prizes_taken = 2
+        history.my_prizes_taken = 4
+        history.hand_change = -5
+        history.discarded = dict(item=6, supporter=7, energy=8, pokemon=9)
+        history.hits = [({1}, 60)]
+        x = v3.tokenize(self.obs, [], TABLE, history)
+        raw = np.sign(x) * np.expm1(np.abs(x))
+        expected = [120, 340, 1, 3, 2, 4, -5, 6, 7, 8, 9, 0]
+        np.testing.assert_allclose(raw[0, 82:94], expected, rtol=1e-4)
+        np.testing.assert_allclose(raw[1:13, 23], [60] + [0] * 11, rtol=1e-4)
+
     def test_free_space(self) -> None:
         """The memory fits before the card-count columns and has its own contract."""
         self.assertLessEqual(v3.GLOBAL_START + len(NAMES), 102)

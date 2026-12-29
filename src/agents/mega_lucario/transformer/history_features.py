@@ -26,6 +26,8 @@ BOARD_COLUMN = 23  # v2 fills the general Board columns 6-22; 23-101 are free
 CONTRACT = v2.CONTRACT | dict(
     version="lucario-entity-transformer-v3",
     history=dict(
+        # Counting rules of `History`; bump on any change so old and new models never mix.
+        semantics="history-v1",
         global_start=GLOBAL_START,
         global_names=NAMES,
         discard_kinds=KINDS,

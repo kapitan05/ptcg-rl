@@ -16,6 +16,7 @@ CARDS = {
     1121: dict(cardType=1),
     1198: dict(cardType=3),
     6: dict(cardType=5),
+    12: dict(cardType=6),
     1256: dict(cardType=4),
 }
 
@@ -155,6 +156,13 @@ class DamageTest(unittest.TestCase):
         history = play(table(1, [pokemon(1, 200), pokemon(2, 80, 80)]), after)
         self.assertEqual(history.board_damage(after), [0, 60, 0, 0, 0, 0])
 
+    def test_missing_active_card(self) -> None:
+        """During setup the active slot can hold None instead of a card."""
+        setup = table(0, [])
+        setup["current"]["players"][0]["active"] = [None]
+        history = play(setup, table(3, [pokemon(1, 200)]))
+        self.assertEqual(history.board_damage(setup), [0] * 6)
+
     def test_reset(self) -> None:
         """A new game starts from zero."""
         history = play(table(1, [pokemon(1, 200)]), table(3, [pokemon(1, 80)]))
@@ -175,6 +183,23 @@ class EventTest(unittest.TestCase):
         self.assertEqual((history.attacked, history.game_attacks), (1, 1))
         history.update(table(5, [], logs=(mine,)), CARDS)
         self.assertEqual((history.attacked, history.game_attacks), (0, 1))
+
+    def test_several_attacks_and_mid_turn_decision(self) -> None:
+        """Two attacks in one gap are two; the flag survives a later decision of that turn."""
+        hit = dict(type=15, playerIndex=1, attackId=154)
+        history = play(table(1, []), table(2, [], logs=(hit, hit)), table(2, []))
+        self.assertEqual((history.attacked, history.game_attacks), (1, 2))
+        history.reset()
+        self.assertEqual(history.values(), [0] * 11)
+
+    def test_counts_continue_after_mid_turn_decision(self) -> None:
+        """Prizes and hand cards after a mid-turn decision still belong to that turn."""
+        history = play(
+            table(1, [], hand=5), table(2, [], hand=4), table(3, [], hand=2, prizes=(6, 4))
+        )
+        self.assertEqual((history.hand_change, history.opponent_prizes_taken), (-3, 2))
+        history.update(table(5, [], hand=3, prizes=(6, 4)), CARDS)
+        self.assertEqual((history.hand_change, history.opponent_prizes_taken), (1, 0))
 
     def test_hand_change(self) -> None:
         """Hand size 7 -> 4 over the opponent's turn; changes in my turn do not count."""
@@ -198,10 +223,10 @@ class EventTest(unittest.TestCase):
     def test_discard_kinds(self) -> None:
         """Only cards new since the opponent's turn began are counted, by kind."""
         old = ((1121, 60),)
-        new = (*old, (1121, 61), (1198, 62), (6, 63), (678, 64), (1256, 65))
+        new = (*old, (1121, 61), (1198, 62), (6, 63), (12, 66), (678, 64), (1256, 65))
         history = play(table(1, [], dropped=old), table(3, [], dropped=new))
         self.assertEqual(
-            history.discarded, dict(item=1, supporter=1, energy=1, pokemon=1)
+            history.discarded, dict(item=1, supporter=1, energy=2, pokemon=1)
         )  # the Stadium (1256) is in no counted kind
         history.update(table(5, [], dropped=new), CARDS)
         self.assertEqual(sum(history.discarded.values()), 0)
@@ -213,6 +238,12 @@ class EventTest(unittest.TestCase):
         logs = (bench, bench, bench, draw, dict(draw, type=2), draw)
         history = play(table(0, [], first=1, hand=7), table(2, [], first=1, hand=6, logs=logs))
         self.assertEqual(history.hand_change, 1)
+
+    def test_card_discarded_again(self) -> None:
+        """A card taken back from the pile counts again when it returns there."""
+        pile = ((1121, 61),)
+        history = play(table(1, [], dropped=pile), table(3, []), table(5, [], dropped=pile))
+        self.assertEqual(history.discarded["item"], 1)
 
     def test_values_order(self) -> None:
         """`values` follows NAMES: 11 numbers, all zero in a new game."""
