@@ -13,6 +13,19 @@ if TYPE_CHECKING:
     from typing import Any
 
 LOG_ATTACK = 15
+# Card kinds (`cardType` in the card metadata) counted in the opponent's discard pile.
+KINDS = dict(item=(1,), supporter=(3,), energy=(5, 6), pokemon=(0,))
+# Order of `History.values`; part of the token contract.
+NAMES = (
+    "turn_damage",
+    "game_damage",
+    "attacked",
+    "game_attacks",
+    "opponent_prizes_taken",
+    "my_prizes_taken",
+    "hand_change",
+    *(f"discarded_{kind}" for kind in KINDS),
+)
 
 
 def opponent_turn(current: dict[str, Any]) -> int:
@@ -58,9 +71,14 @@ class History:
         self.opponent_prizes_taken = 0
         self.my_prizes_taken = 0
         self._my_prizes_pending = 0
+        self.opponent_discard: set[int] = set()  # serials
+        self.discarded = dict.fromkeys(KINDS, 0)
 
-    def update(self, obs: dict[str, Any]) -> None:
-        """Compare this decision's table with the previous one, then remember it."""
+    def update(self, obs: dict[str, Any], cards: dict[int, dict[str, Any]]) -> None:
+        """Compare this decision's table with the previous one, then remember it.
+
+        `cards` is the card metadata by card id, the same table that `tokenize` uses.
+        """
         cur = obs["current"]
         me, opponent = cur["players"][cur["yourIndex"]], cur["players"][1 - cur["yourIndex"]]
         latest = opponent_turn(cur)
@@ -71,6 +89,7 @@ class History:
             self.attacked = 0
             self.hand_change = 0
             self.opponent_prizes_taken = 0
+            self.discarded = dict.fromkeys(KINDS, 0)
         prizes = (len(me["prize"]), len(opponent["prize"]))
         # Taking a prize shrinks your own pile; dealing prizes at setup grows it.
         self._my_prizes_pending += max(0, self.prizes_left[0] - prizes[0])
@@ -87,7 +106,12 @@ class History:
             self._add_damage(me)
             self.hand_change += opponent["handCount"] - self.opponent_hand
             self.opponent_prizes_taken += max(0, self.prizes_left[1] - prizes[1])
+            for card in opponent["discard"]:
+                if card and card["serial"] not in self.opponent_discard:
+                    for kind, types in KINDS.items():
+                        self.discarded[kind] += cards[card["id"]]["cardType"] in types
         self.pokemon = {c["serial"]: (c["hp"], max(0, c["maxHp"] - c["hp"])) for c in in_play(me)}
+        self.opponent_discard = {c["serial"] for c in opponent["discard"] if c}
         self.opponent_hand = opponent["handCount"]
         self.prizes_left = prizes
         self.opponent_turn = latest
@@ -115,6 +139,19 @@ class History:
         """Add damage to the per-turn and per-game totals."""
         self.turn_damage += damage
         self.game_damage += damage
+
+    def values(self) -> list[int]:
+        """Raw numbers for the Global row, in the order of `NAMES`."""
+        return [
+            self.turn_damage,
+            self.game_damage,
+            self.attacked,
+            self.game_attacks,
+            self.opponent_prizes_taken,
+            self.my_prizes_taken,
+            self.hand_change,
+            *self.discarded.values(),
+        ]
 
     def board_damage(self, obs: dict[str, Any]) -> list[int]:
         """Damage taken in the opponent's latest turn, for each of my six Board rows."""

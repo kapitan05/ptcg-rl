@@ -5,10 +5,19 @@ from __future__ import annotations
 import unittest
 from typing import TYPE_CHECKING
 
-from agents.mega_lucario.transformer.history import History, opponent_turn
+from agents.mega_lucario.transformer.history import NAMES, History, opponent_turn
 
 if TYPE_CHECKING:
     from typing import Any
+
+
+CARDS = {
+    678: dict(cardType=0),
+    1121: dict(cardType=1),
+    1198: dict(cardType=3),
+    6: dict(cardType=5),
+    1256: dict(cardType=4),
+}
 
 
 def pokemon(serial: int, hp: int, max_hp: int = 200, under: tuple[int, ...] = ()) -> dict[str, Any]:
@@ -37,6 +46,7 @@ def table(
     hand: int = 0,
     prizes: tuple[int, int] = (6, 6),
     logs: tuple[dict[str, Any], ...] = (),
+    dropped: tuple[tuple[int, int], ...] = (),
 ) -> dict[str, Any]:
     """Create an observation for seat 0; `mine[0]` is the active Pokémon."""
     me = dict(
@@ -45,7 +55,9 @@ def table(
         discard=cards(*((678, s) for s in discard)),
         prize=[None] * prizes[0],
     )
-    opponent = dict(active=[], bench=[], discard=[], handCount=hand, prize=[None] * prizes[1])
+    opponent = dict(
+        active=[], bench=[], discard=cards(*dropped), handCount=hand, prize=[None] * prizes[1]
+    )
     return dict(
         current=dict(turn=turn, yourIndex=0, firstPlayer=first, players=[me, opponent]),
         logs=list(logs),
@@ -56,7 +68,7 @@ def play(*observations: dict[str, Any]) -> History:
     """Feed the observations to a new memory, one decision each."""
     history = History()
     for obs in observations:
-        history.update(obs)
+        history.update(obs, CARDS)
     return history
 
 
@@ -83,7 +95,7 @@ class DamageTest(unittest.TestCase):
         start = [table(1, [pokemon(1, 200)]), table(3, [pokemon(1, 80)])]
         history = play(*start, table(3, [pokemon(1, 80)]))
         self.assertEqual((history.turn_damage, history.game_damage), (120, 120))
-        history.update(table(5, [pokemon(1, 50)]))
+        history.update(table(5, [pokemon(1, 50)]), CARDS)
         self.assertEqual((history.turn_damage, history.game_damage), (30, 150))
 
     def test_own_turn_damage_ignored(self) -> None:
@@ -117,7 +129,7 @@ class DamageTest(unittest.TestCase):
         history = play(table(1, [pokemon(1, 200)]), table(3, [pokemon(1, 80)]))
         history.reset()
         first = table(3, [pokemon(1, 10)])
-        history.update(first)
+        history.update(first, CARDS)
         self.assertEqual((history.game_damage, history.board_damage(first)), (0, [0] * 6))
 
 
@@ -130,7 +142,7 @@ class EventTest(unittest.TestCase):
         theirs = dict(type=15, playerIndex=1, attackId=154)
         history = play(table(1, []), table(3, [], logs=(mine, theirs)), table(3, []))
         self.assertEqual((history.attacked, history.game_attacks), (1, 1))
-        history.update(table(5, [], logs=(mine,)))
+        history.update(table(5, [], logs=(mine,)), CARDS)
         self.assertEqual((history.attacked, history.game_attacks), (0, 1))
 
     def test_hand_change(self) -> None:
@@ -142,10 +154,28 @@ class EventTest(unittest.TestCase):
         """I take 2 by attacking at the end of turn 1, the opponent takes 1 in turn 2."""
         history = play(table(0, [], prizes=(0, 0)), table(1, []), table(3, [], prizes=(4, 5)))
         self.assertEqual((history.my_prizes_taken, history.opponent_prizes_taken), (2, 1))
-        history.update(table(3, [], prizes=(3, 5)))  # taken now: reported next turn
+        history.update(table(3, [], prizes=(3, 5)), CARDS)  # taken now: reported next turn
         self.assertEqual(history.my_prizes_taken, 2)
-        history.update(table(5, [], prizes=(3, 5)))
+        history.update(table(5, [], prizes=(3, 5)), CARDS)
         self.assertEqual((history.my_prizes_taken, history.opponent_prizes_taken), (1, 0))
+
+    def test_discard_kinds(self) -> None:
+        """Only cards new since the opponent's turn began are counted, by kind."""
+        old = ((1121, 60),)
+        new = (*old, (1121, 61), (1198, 62), (6, 63), (678, 64), (1256, 65))
+        history = play(table(1, [], dropped=old), table(3, [], dropped=new))
+        self.assertEqual(
+            history.discarded, dict(item=1, supporter=1, energy=1, pokemon=1)
+        )  # the Stadium (1256) is in no counted kind
+        history.update(table(5, [], dropped=new), CARDS)
+        self.assertEqual(sum(history.discarded.values()), 0)
+
+    def test_values_order(self) -> None:
+        """`values` follows NAMES: 11 numbers, all zero in a new game."""
+        self.assertEqual(History().values(), [0] * 11)
+        history = play(table(1, [pokemon(1, 200)]), table(3, [pokemon(1, 80)], hand=2))
+        named = dict(zip(NAMES, history.values(), strict=True))
+        self.assertEqual((named["turn_damage"], named["hand_change"]), (120, 2))
 
 
 if __name__ == "__main__":
