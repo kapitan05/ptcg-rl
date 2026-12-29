@@ -211,6 +211,30 @@ class EventTest(unittest.TestCase):
         history = play(table(1, [], hand=5), table(1, [], hand=7), table(3, [], hand=4))
         self.assertEqual(history.hand_change, -3)
 
+    def test_draw_caused_by_my_attack(self) -> None:
+        """Cards the opponent draws from my attack are not part of their turn."""
+        draw = dict(type=5, playerIndex=-1, attackId=-1, fromArea=-1, toArea=-1)
+        logs = (dict(draw, type=15, playerIndex=0), draw, draw, dict(draw, type=2), draw)
+        history = play(table(1, [], hand=4), table(3, [], hand=7, logs=logs))
+        self.assertEqual(history.hand_change, 1)
+
+    def test_setup_moves_by_side_and_direction(self) -> None:
+        """Before turn 1 only the opponent's cards count: one back to hand, one to the bench."""
+        move = dict(type=7, playerIndex=1, attackId=-1, fromArea=2, toArea=5)
+        logs = (
+            move,
+            dict(move, fromArea=1, toArea=2),
+            dict(move, playerIndex=0),
+            dict(move, type=2),
+        )
+        history = play(table(0, [], first=1, hand=7), table(2, [], first=1, hand=7, logs=logs))
+        self.assertEqual(history.hand_change, 0)
+
+    def test_setup_ignored_when_going_first(self) -> None:
+        """Between setup and my own turn 1 nothing is counted."""
+        history = play(table(0, [], hand=7), table(1, [], hand=5))
+        self.assertEqual(history.hand_change, 0)
+
     def test_prizes(self) -> None:
         """I take 2 by attacking at the end of turn 1, the opponent takes 1 in turn 2."""
         history = play(table(0, [], prizes=(0, 0)), table(1, []), table(3, [], prizes=(4, 5)))

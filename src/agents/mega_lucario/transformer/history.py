@@ -50,11 +50,10 @@ def lineage(card: dict[str, Any]) -> set[int]:
     return {card["serial"], *(c["serial"] for c in card.get("preEvolution", []) if c)}
 
 
-def setup_hand_change(obs: dict[str, Any]) -> int:
-    """Change of the opponent's hand between my last setup decision and turn 1.
+def hand_change_before_turn(obs: dict[str, Any]) -> int:
+    """Change of the opponent's hand after my last decision but before their turn started.
 
-    The opponent may still place Pokémon (or redraw) after my last setup decision; that is
-    not part of their first turn.
+    Examples: they place Pokémon after my last setup decision, or draw because of my attack.
     """
     change = 0
     for log in obs["logs"]:
@@ -77,7 +76,6 @@ class History:
     def reset(self) -> None:
         """Forget everything; call at the start of every game."""
         self.seen = False
-        self.turn = 0
         self.opponent_turn = 0
         self.was_opponent_turn = False
         # My Pokémon at the previous decision: (serials, hp, damage on it).
@@ -134,8 +132,8 @@ class History:
         if self.seen and (new_turn or self.was_opponent_turn):
             self._add_damage(me)
             self.hand_change += opponent["handCount"] - self.opponent_hand
-            if self.turn == 0:
-                self.hand_change -= setup_hand_change(obs)
+            if new_turn:
+                self.hand_change -= hand_change_before_turn(obs)
             self.opponent_prizes_taken += max(0, self.prizes_left[1] - prizes[1])
             for card in opponent["discard"]:
                 if card and card["serial"] not in self.opponent_discard:
@@ -145,7 +143,6 @@ class History:
         self.opponent_discard = {c["serial"] for c in opponent["discard"] if c}
         self.opponent_hand = opponent["handCount"]
         self.prizes_left = prizes
-        self.turn = cur["turn"]
         self.opponent_turn = latest
         self.was_opponent_turn = cur["turn"] > 0 and cur["turn"] == latest
         self.seen = True
