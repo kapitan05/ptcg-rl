@@ -67,7 +67,11 @@ def hand_change_before_turn(obs: dict[str, Any]) -> int:
 
 
 class History:
-    """Counters for one seat in one game. Call `update` exactly once per decision."""
+    """Counters for one seat in one game. Call `update` exactly once per decision.
+
+    My attack ends my turn, so its side effects (e.g. recoil on a surviving attacker) usually
+    reach the next decision together with the opponent's turn and are counted with it.
+    """
 
     def __init__(self) -> None:
         """Start with empty memory."""
@@ -172,7 +176,7 @@ class History:
         """Raw numbers for the Global row, in the order of `NAMES`.
 
         `discarded_*` counts cards still in the pile: one that was discarded and taken back
-        before my next decision is not visible.
+        before my next decision, or taken back and discarded again, is not visible.
         """
         return [
             self.turn_damage,

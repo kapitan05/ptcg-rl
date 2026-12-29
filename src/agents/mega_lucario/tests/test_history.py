@@ -65,11 +65,29 @@ def table(
     )
 
 
+def other_seat(obs: dict[str, Any]) -> dict[str, Any]:
+    """Create the same situation with me sitting in seat 1."""
+    cur = obs["current"]
+    logs = [
+        dict(log, playerIndex=1 - log["playerIndex"]) if log["playerIndex"] >= 0 else log
+        for log in obs["logs"]
+    ]
+    seats = dict(yourIndex=1, firstPlayer=1 - cur["firstPlayer"], players=cur["players"][::-1])
+    return dict(current=dict(cur, **seats), logs=logs)
+
+
 def play(*observations: dict[str, Any]) -> History:
-    """Feed the observations to a new memory, one decision each."""
-    history = History()
+    """Feed the observations to a new memory; seat 1 must give the same numbers."""
+    history, other = History(), History()
     for obs in observations:
         history.update(obs, CARDS)
+        mirrored = other_seat(obs)
+        other.update(mirrored, CARDS)
+        if (history.values(), history.board_damage(obs)) != (
+            other.values(),
+            other.board_damage(mirrored),
+        ):
+            raise AssertionError("Seats 0 and 1 disagree")
     return history
 
 
@@ -168,6 +186,17 @@ class DamageTest(unittest.TestCase):
         before = table(1, [pokemon(9, 60, 150, under=(1,))])
         self.assertEqual(play(before, table(3, [], discard=(1,))).turn_damage, 60)
 
+    def test_board_damage_replaced_next_turn(self) -> None:
+        """Hits of an older opponent turn leave the Board row."""
+        last = table(5, [pokemon(1, 50)])
+        history = play(table(1, [pokemon(1, 200)]), table(3, [pokemon(1, 80)]), last)
+        self.assertEqual(history.board_damage(last)[0], 30)
+
+    def test_healing_is_not_negative_damage(self) -> None:
+        """Losing damage during the opponent's turn counts as zero."""
+        history = play(table(1, [pokemon(1, 80)]), table(3, [pokemon(1, 200)]))
+        self.assertEqual(history.values(), [0] * 11)
+
     def test_reset(self) -> None:
         """A new game starts from zero."""
         history = play(table(1, [pokemon(1, 200)]), table(3, [pokemon(1, 80)]))
@@ -248,6 +277,14 @@ class EventTest(unittest.TestCase):
         """Their Pokémon knocks itself out: my prize shows in my very next turn."""
         history = play(table(1, []), table(2, []), table(3, [], prizes=(5, 6)))
         self.assertEqual(history.my_prizes_taken, 1)
+
+    def test_prizes_reset_and_growing_pile(self) -> None:
+        """A prize waiting to be reported is forgotten at reset; a growing pile adds nothing."""
+        history = play(table(1, []), table(1, [], prizes=(5, 6)))
+        history.reset()
+        for obs in (table(1, [], prizes=(6, 5)), table(3, [], prizes=(6, 6))):
+            history.update(obs, CARDS)
+        self.assertEqual(history.values(), [0] * 11)
 
     def test_discard_kinds(self) -> None:
         """Only cards new since the opponent's turn began are counted, by kind."""

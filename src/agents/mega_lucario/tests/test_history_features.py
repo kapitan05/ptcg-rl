@@ -62,6 +62,7 @@ class HistoryFeaturesTest(unittest.TestCase):
         """The memory fits before the card-count columns and has its own contract."""
         self.assertLessEqual(v3.GLOBAL_START + len(NAMES), 102)
         self.assertNotEqual(v3.CONTRACT_ID, v2.CONTRACT_ID)
+        self.assertEqual(v3.CONTRACT["history"]["semantics"], "history-v1")
 
 
 if __name__ == "__main__":
