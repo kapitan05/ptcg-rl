@@ -1,0 +1,21 @@
+# C/07: 100-cycle plain PPO control on CPU binary rollouts (starts from B0 PPO, seeds 0–2).
+# Serves two roles:
+#   1. Long-horizon scaling curve of plain PPO (cycles 15, 30, 60, 80, 100) under arena_v1.
+#   2. Paired control for Maksim's 30-cycle ablations (C/08 other-deck opponents, C/09 prize
+#      reward shaping) at c14/c29, and starting champion checkpoint for C/10 Dragapult expert.
+extends: ../../baseline/b0_ppo_control.yaml
+name: ppo_control_100
+owner: C
+question: Does continuing plain PPO to +100 cycles keep improving under arena_v1?
+hypothesis: Plain PPO continues to gain steadily over B0 (18 cycles) across all 8 arena_v1 opponents through +100 cycles with diminishing returns after cycle 60.
+resources: {cpus: 16, mem: 48G, time: "23:00:00", gpus: 0}
+stages:
+  ppo:
+    cycles: 100
+    workers: 16
+    device: cpu
+    kl_early_stop: 2.0
+    eval_cycles: [14, 29, 59, 79]
+  eval:
+    workers: 16
+    focus: ["@own"]
