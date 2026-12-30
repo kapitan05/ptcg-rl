@@ -20,7 +20,7 @@ RULE_BOTS = {
     "iono_rule": "iono",
     "abomasnow_rule": "mega_abomasnow",
 }
-AGENT_FOR_SUFFIX = {".gbdt": "gbdt", ".bin": "transformer"}
+AGENT_FOR_SUFFIX = {".gbdt": "gbdt", ".bin": "transformer", ".expert": "expert"}
 DECKS = ("mega_lucario", "dragapult", "iono", "mega_abomasnow")
 # Deal schedule per protocol. rating_v1: pair i gets seeds eval_seed + i·1e6, so deals depend
 # on the roster. arena_v1: every pair gets the same seeds, so runs pair up deal by deal

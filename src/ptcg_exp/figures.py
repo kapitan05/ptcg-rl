@@ -39,6 +39,10 @@ EXP_DIR = {
     "C/05": "C/05_ppo_league_pfsp",
     "C/06": "C/06_sprint3_eval",
     "C/06b": "C/06_sprint3_eval/2k_games",
+    "C/07": "C/07_ppo_control_100",
+    "C/08": "C/08_ppo_other_deck_pool",
+    "C/09": "C/09_ppo_prize_shaping",
+    "C/10": "C/10_ppo_dragapult_expert",
 }
 OPPONENTS = [
     "start Transformer",

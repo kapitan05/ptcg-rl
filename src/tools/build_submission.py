@@ -56,12 +56,19 @@ TRANSFORMER_CODE = (
     "gbdt/schema.json",
     "transformer/features.py",
     "transformer/contract.py",
+    "transformer/expert.py",
     "transformer/numpy_model.py",
 )
 
 
-def build_transformer(checkpoint: Path, output: Path, cg: Path) -> Path:
-    """Package the Lucario Transformer: NumPy main.py, model.npz, feature code, deck, cg."""
+def build_transformer(
+    checkpoint: Path,
+    output: Path,
+    cg: Path,
+    expert_checkpoints: dict[str, Path] | None = None,
+) -> Path:
+    """Package the Lucario Transformer: NumPy main.py, model.npz, optional experts, deck, cg."""
+    from agents.mega_lucario.transformer.expert import EXCLUSIVE_CARDS
     from agents.mega_lucario.transformer.numpy_model import export_npz
 
     source = ROOT / "src/agents/mega_lucario"
@@ -72,6 +79,11 @@ def build_transformer(checkpoint: Path, output: Path, cg: Path) -> Path:
     output.mkdir(parents=True)
     shutil.copy2(source / "transformer/submission_main.py", output / "main.py")
     export_npz(checkpoint, output / "model.npz")
+    for deck, ckpt in sorted((expert_checkpoints or {}).items()):
+        if deck not in EXCLUSIVE_CARDS:
+            raise ValueError(f"Unknown expert deck: {deck}")
+        (output / "experts").mkdir(exist_ok=True)
+        export_npz(ckpt, output / "experts" / f"{deck}.npz")
     for rel in TRANSFORMER_CODE:
         target = output / "agents/mega_lucario" / rel
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -99,10 +111,19 @@ def main() -> None:
         type=Path,
         help="Package the Lucario Transformer (NumPy inference) from this .pt instead",
     )
+    p.add_argument(
+        "--expert-checkpoint",
+        action="append",
+        default=[],
+        help="Optional matchup expert deck=path.pt (e.g. dragapult=runs/.../model.pt)",
+    )
     a = p.parse_args()
     if a.transformer_checkpoint:
         sys.path.insert(0, str(ROOT / "src"))
-        print(build_transformer(a.transformer_checkpoint, a.output, a.cg))
+        experts = {
+            deck: Path(path) for deck, path in (item.split("=", 1) for item in a.expert_checkpoint)
+        }
+        print(build_transformer(a.transformer_checkpoint, a.output, a.cg, experts))
     else:
         print(build(a.agent, a.output, a.cg))
 

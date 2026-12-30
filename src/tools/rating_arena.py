@@ -51,7 +51,10 @@ def roster(config: Path | None) -> dict[str, dict[str, str]]:
         ):
             raise ValueError("Roster labels must be identifiers")
         agent = item["agent"]
-        deck = next((n for n in AGENTS if agent in (n, n + "_gbdt", n + "_transformer")), None)
+        deck = next(
+            (n for n in AGENTS if agent in (n, n + "_gbdt", n + "_transformer", n + "_expert")),
+            None,
+        )
         if deck is None:
             raise ValueError("Unknown agent " + agent)
         path = ROOT / f"src/agents/{deck}/deck.csv"
