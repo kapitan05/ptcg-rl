@@ -40,19 +40,30 @@ def compute_gae(
         raise ValueError("Invalid transition arrays")
     if not np.isfinite(values).all() or not np.isfinite(rewards).all():
         raise ValueError("Non-finite transition")
+    # One stable sort by (episode, step), then a single backward pass: the same float operations
+    # in the same order as a per-episode loop, without an O(episodes x rows) scan.
+    order = np.lexsort((steps, episodes))
+    ep, st, finished = episodes[order], steps[order], done[order]
+    last = np.ones(len(order), dtype=bool)
+    if len(order) > 1:
+        last[:-1] = ep[1:] != ep[:-1]
+    if not np.array_equal(finished, last) or np.any((st[1:] == st[:-1]) & ~last[:-1]):
+        raise ValueError("Incomplete or inconsistent episode")
+    value_list = values[order].tolist()
+    reward_list = rewards[order].tolist()
+    finished_list = finished.tolist()
+    out = [0.0] * len(order)
+    following_value = following_advantage = 0.0
+    for i in range(len(order) - 1, -1, -1):
+        if finished_list[i]:
+            following_value = following_advantage = 0.0
+        continuation = 0.0 if finished_list[i] else 1.0
+        delta = reward_list[i] + gamma * continuation * following_value - value_list[i]
+        following_advantage = delta + gamma * lam * continuation * following_advantage
+        out[i] = following_advantage
+        following_value = value_list[i]
     advantage = np.zeros_like(values)
-    for episode in np.unique(episodes):
-        rows = np.flatnonzero(episodes == episode)
-        rows = rows[np.argsort(steps[rows], kind="stable")]
-        if not done[rows[-1]] or done[rows[:-1]].any() or len(np.unique(steps[rows])) != len(rows):
-            raise ValueError("Incomplete or inconsistent episode")
-        following_value = following_advantage = 0.0
-        for row in rows[::-1]:
-            continuation = 0.0 if done[row] else 1.0
-            delta = rewards[row] + gamma * continuation * following_value - values[row]
-            following_advantage = delta + gamma * lam * continuation * following_advantage
-            advantage[row] = following_advantage
-            following_value = values[row]
+    advantage[order] = out
     return advantage, advantage + values
 
 
@@ -87,6 +98,77 @@ def batch(
         first=torch.tensor(first, device=device),
         count=len(indices),
     )
+
+
+def _queries(
+    decision_offsets: NDArray[np.integer[Any]], indices: NDArray[np.integer[Any]]
+) -> tuple[NDArray[np.int64], NDArray[np.int64], NDArray[np.int64]]:
+    """Query rows of `indices` in order, each query's owner position, and owners' first query."""
+    begins = decision_offsets[indices].astype(np.int64)
+    counts = decision_offsets[indices + 1].astype(np.int64) - begins
+    first = np.zeros(len(indices), dtype=np.int64)
+    np.cumsum(counts[:-1], out=first[1:])
+    queries = np.repeat(begins - first, counts) + np.arange(int(counts.sum()), dtype=np.int64)
+    owners = np.repeat(np.arange(len(indices), dtype=np.int64), counts)
+    return queries, owners, first
+
+
+def select_decisions(
+    data: dict[str, NDArray[Any]], indices: NDArray[np.integer[Any]]
+) -> dict[str, NDArray[Any]]:
+    """Compact copy of an in-memory rollout restricted to `indices` (same layout as `data`)."""
+    indices = np.asarray(indices, dtype=np.int64)
+    queries, _, first = _queries(data["decision_offsets"], indices)
+    sizes = data["sizes"][queries]
+    query_offsets = np.zeros(len(queries) + 1, dtype=np.int64)
+    np.cumsum(sizes, out=query_offsets[1:])
+    starts = np.repeat(data["query_offsets"][queries] - query_offsets[:-1], sizes)
+    out = dict(
+        x=data["x"][starts + np.arange(int(query_offsets[-1]))],
+        sizes=sizes,
+        targets=data["targets"][queries],
+        decision_offsets=np.r_[first, len(queries)].astype(np.int64),
+        query_offsets=query_offsets,
+    )
+    for key in ("old_logp", "old_value", "old_entropy", "reward", "done", "episode", "step"):
+        out[key] = data[key][indices]
+    return out
+
+
+class DeviceBatcher:
+    """Rollout tokens resident on one device; pads micro-batches there (same tensors as batch)."""
+
+    def __init__(
+        self, data: dict[str, NDArray[Any]], device: str, dtype: torch.dtype = torch.float32
+    ) -> None:
+        """Upload tokens once; keep offsets on the host for index math."""
+        self.device = device
+        self.x = torch.as_tensor(data["x"], device=device, dtype=dtype)
+        self.sizes = np.asarray(data["sizes"], dtype=np.int64)
+        self.targets = np.asarray(data["targets"], dtype=np.int64)
+        self.decision_offsets = np.asarray(data["decision_offsets"], dtype=np.int64)
+        self.query_offsets = np.asarray(data["query_offsets"], dtype=np.int64)
+
+    def __call__(self, indices: Sequence[int] | NDArray[np.integer[Any]]) -> dict[str, Any]:
+        """Padded prefix batch of local decision `indices`, as `batch()` returns."""
+        indices = np.asarray(indices, dtype=np.int64)
+        queries, owners, first = _queries(self.decision_offsets, indices)
+        sizes = self.sizes[queries]
+        columns = np.arange(int(sizes.max()), dtype=np.int64)
+        mask = columns[None, :] < sizes[:, None]
+        rows = np.where(mask, self.query_offsets[queries][:, None] + columns[None, :], 0)
+        mask_tensor = torch.as_tensor(mask, device=self.device)
+        x = self.x[torch.as_tensor(rows, device=self.device)].masked_fill(
+            ~mask_tensor[..., None], 0.0
+        )
+        return dict(
+            x=x,
+            mask=mask_tensor,
+            targets=torch.as_tensor(self.targets[queries], device=self.device),
+            owners=torch.as_tensor(owners, device=self.device),
+            first=torch.as_tensor(first, device=self.device),
+            count=len(indices),
+        )
 
 
 def joint_stats(

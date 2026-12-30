@@ -22,6 +22,10 @@ public:
         out << ",\"gbdt_queries\":";
         lucario_trace::gbdt_queries(out,obs,action,table,trees.get());
     }
+    void write_rollout_record(std::ostream& out,const Observation& obs,const std::vector<int>& action,int game,int seat,int step) const override {
+        if(!neural)throw std::runtime_error("Binary rollout records require a Transformer");
+        inner->write_rollout_record(out,obs,action,game,seat,step);
+    }
 };
 inline AgentFactory factory(const std::string& name,const CardTableView& table,
                             const std::vector<int>& deck,const std::string& path) {
@@ -39,6 +43,7 @@ inline AgentFactory factory(const std::string& name,const CardTableView& table,
     result.schema_id=lucario_schema::ID;
     result.model_id=trees?trees->id:neural?neural->id:"";
     result.supports_sampling=neural && neural->has_value();
+    result.supports_rollout_bin=result.supports_sampling;
     result.create=[name,&table,deck,trees,neural](SamplingOptions sampling)->std::unique_ptr<Agent> {
         if(sampling.enabled && (!neural || !neural->has_value()))throw std::runtime_error("Sampling requires Transformer with Value");
         std::unique_ptr<Agent> inner;

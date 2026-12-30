@@ -97,6 +97,17 @@ def _sh(cmd: list[str], log: Path) -> None:
         raise RuntimeError(f"Command failed ({proc.returncode}); see {log}")
 
 
+# PPO uses its own arena build (binary rollouts, --rollout-bin) when present, so build/arena_cpp
+# can stay unchanged for arena_v1 references bound to its sha256 (compare.py). Fresh clones that
+# only build build/arena_cpp fall back to it automatically.
+PPO_BINARY = ROOT / "build/ppo/arena_cpp"
+
+
+def _ppo_binary() -> Path:
+    """Return the PPO arena binary, preferring build/ppo/arena_cpp when built separately."""
+    return PPO_BINARY if PPO_BINARY.exists() else ROOT / "build/arena_cpp"
+
+
 def archive(directory: Path) -> Path:
     """Replace a directory by a verified <dir>.tar.zst (file count checked) and return it."""
     target = directory.with_name(directory.name + ".tar.zst")
@@ -619,6 +630,8 @@ class Pipeline:
                 1,
                 "--gbdt-model",
                 gbdt,
+                "--binary",
+                _ppo_binary(),
                 "--games",
                 p.games,
                 "--updates",
@@ -631,8 +644,12 @@ class Pipeline:
                 p.workers,
                 "--audit-threads",
                 min(8, p.workers),
+                *self._scratch_args(),
+                *(["--keep-rollout-bin"] if p.keep_rollouts else []),
                 "--device",
                 p.device,
+                "--cpu-threads",
+                p.workers,
                 "--seed",
                 self.seed_of("ppo", "arena"),
                 "--sample-seed",
@@ -647,6 +664,11 @@ class Pipeline:
             ),
             log,
         )
+
+    def _scratch_args(self) -> list[str]:
+        """Node-local dir for binary rollout chunks (~9 GB/cycle): $PTCG_SCRATCH or $TMPDIR."""
+        root = os.environ.get("PTCG_SCRATCH") or os.environ.get("TMPDIR")
+        return ["--scratch-dir", str(Path(root) / f"ptcg-ppo-{self.dir.name}")] if root else []
 
     def _league_args(self, i: int, base: Path) -> list[str | int | float]:
         """Snapshot-league (+PFSP) roster for cycle i, written as a run_cycle opponent config."""
@@ -682,10 +704,15 @@ class Pipeline:
 
     @staticmethod
     def _drop_rollout(rollout: Path) -> None:
-        """Archive raw replays; delete regenerable arrays (sha256 kept in rollout/manifest.json)."""
+        """Delete regenerable rollout data (seeded; sha256 kept in rollout/manifest.json).
+
+        Binary chunks are already deleted by run_cycle.py; JSON replays (old/parity runs) are
+        archived as before.
+        """
         if (rollout / "replays").is_dir():
             archive(rollout / "replays")
-        for name in ("rollout.npz", "decisions.json"):
+        shutil.rmtree(rollout / "bin", ignore_errors=True)
+        for name in ("rollout.npz", "decisions.json", "index.npz"):
             (rollout / name).unlink(missing_ok=True)
 
     def eval(self) -> None:

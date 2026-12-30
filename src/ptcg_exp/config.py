@@ -110,9 +110,9 @@ class PpoStage(Strict):
     batch_size: int = 1024
     workers: int = 16
     device: Literal["cpu", "cuda"] = "cuda"
-    # Raw rollouts are ~43 GB per 5,000-game cycle (Eden quota: 200 GB). False: after a cycle's
-    # health check, archive replays as .tar.zst and drop rollout.npz/decisions.json (their sha256
-    # stays in rollout/manifest.json; collection is seeded, so they are regenerable).
+    # Binary rollouts are ~9 GB per 5,000-game cycle, written to node-local $PTCG_SCRATCH or
+    # $TMPDIR. False: delete them after training and drop index.npz after the health check
+    # (sha256 stays in rollout/manifest.json; collection is seeded, so they are regenerable).
     keep_rollouts: bool = False
     eval_cycles: list[int] = Field(default_factory=list)  # extra cycles to rate (learning curve)
     canary: str | None = None  # canary.npz when no distill stage ran ("{seed}" substituted)

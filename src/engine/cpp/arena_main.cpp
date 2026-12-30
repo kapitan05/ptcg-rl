@@ -9,6 +9,7 @@
 #include "official_observation.h"
 #include "observation_trace.h"
 #include "../../agents/cpp/registry.h"
+#include "../../agents/cpp/rollout_bin.h"
 
 namespace {
 std::array<int, DECK_SIZE> read_deck(const std::string& path) {
@@ -33,7 +34,7 @@ struct Result {
 
 Result play(const std::array<int, DECK_SIZE>& a, const std::array<int, DECK_SIZE>& b,
             const std::array<std::string, 2>& names, const official::CardTableView& table,
-            int game, std::ostream* trace, std::ostream* replay,
+            int game, std::ostream* trace, std::ostream* replay, std::ostream* rollout,
             const std::array<official::AgentFactory,2>& factories,
             const std::array<official::SamplingOptions,2>& sampling,
             std::optional<std::uint32_t> seed) {
@@ -102,6 +103,10 @@ Result play(const std::array<int, DECK_SIZE>& a, const std::array<int, DECK_SIZE
                 if (trace) write_decision(*trace, false);
                 if (replay) write_decision(*replay, true);
             }
+            if (rollout && sampling[seat].enabled) {
+                agents[seat]->write_rollout_record(*rollout, observation, action, game, seat, result.steps);
+                if (!*rollout) throw std::runtime_error("Cannot write rollout record");
+            }
             const int error = ApiSelect(battle.get(), action.data(), static_cast<int>(action.size()));
             if (error != 0) {
                 std::cerr << "Agent selection rejected: code=" << error << '\n';
@@ -122,7 +127,7 @@ Result play(const std::array<int, DECK_SIZE>& a, const std::array<int, DECK_SIZE
 
 int main(int argc, char** argv) {
     try {
-        std::string deck_a, deck_b, trace_path, metadata_path, replay_dir;
+        std::string deck_a, deck_b, trace_path, metadata_path, replay_dir, rollout_path;
         std::array<std::string, 2> model_paths;
         std::array<official::SamplingOptions,2> sampling;
         std::optional<std::uint32_t> seed;
@@ -134,7 +139,7 @@ int main(int argc, char** argv) {
                 std::cout << "arena_cpp --deck-a PATH --deck-b PATH [--games N]\n"
                              "--agent-a NAME --agent-b NAME [--trace PATH] [--metadata PATH]\n"
                              "[--sample-seed-a N --sample-seed-b N] [--temperature X]\n"
-                             "[--replay-dir PATH] [--seed N] [--model-a PATH --model-b PATH]\n"
+                             "[--replay-dir PATH] [--rollout-bin PATH] [--seed N] [--model-a PATH --model-b PATH]\n"
                              "Agents: mega_lucario, dragapult, iono, mega_abomasnow (also _gbdt and _transformer)\n";
                 return 0;
             }
@@ -147,6 +152,7 @@ int main(int argc, char** argv) {
             else if (flag == "--trace") trace_path = value;
             else if (flag == "--metadata") metadata_path = value;
             else if (flag == "--replay-dir") replay_dir = value;
+            else if (flag == "--rollout-bin") rollout_path = value;
             else if (flag == "--model-a") model_paths[0] = value;
             else if (flag == "--model-b") model_paths[1] = value;
             else if(flag=="--temperature"){
@@ -182,7 +188,8 @@ int main(int argc, char** argv) {
         const std::string schema_id=factories[0].schema_id==factories[1].schema_id ? factories[0].schema_id : "";
         for(int seat=0;seat<2;++seat)if(sampling[seat].enabled){
             if(!factories[seat].supports_sampling)throw std::runtime_error("Agent does not support sampling");
-            if(!seed || replay_dir.empty())throw std::runtime_error("PPO sampling requires --seed and --replay-dir");
+            if(!seed || (replay_dir.empty() && rollout_path.empty()))throw std::runtime_error("PPO sampling requires --seed and --replay-dir or --rollout-bin");
+            if(!rollout_path.empty() && !factories[seat].supports_rollout_bin)throw std::runtime_error("Agent does not support --rollout-bin");
             if(static_cast<std::uint64_t>(sampling[seat].seed)+games-1>UINT32_MAX)throw std::runtime_error("Sampling seed overflow");
         }
         // Validate names and deck contracts before starting any games.
@@ -195,6 +202,27 @@ int main(int argc, char** argv) {
             std::ofstream metadata(std::filesystem::path(replay_dir)/"card_metadata.json");
             metadata<<reinterpret_cast<const char*>(json.buf.c_str())<<'\n';
             if(!metadata) throw std::runtime_error("Cannot write replay metadata");
+        }
+        std::ofstream rollout;
+        if(!rollout_path.empty()) {
+            if(!sampling[0].enabled && !sampling[1].enabled)throw std::runtime_error("--rollout-bin requires a sampled agent");
+            if(std::filesystem::exists(rollout_path))throw std::runtime_error("Rollout file must not exist");
+            const auto parent=std::filesystem::path(rollout_path).parent_path();
+            if(!parent.empty())std::filesystem::create_directories(parent);
+            rollout.open(rollout_path,std::ios::binary);
+            if(!rollout)throw std::runtime_error("Cannot open rollout: "+rollout_path);
+            rollout.write("PPOB",4);
+            rollout_bin::put<std::uint32_t>(rollout,rollout_bin::VERSION);
+            rollout_bin::put<std::uint32_t>(rollout,198);
+            rollout_bin::put<std::uint64_t>(rollout,*seed);
+            rollout_bin::put<std::uint32_t>(rollout,static_cast<std::uint32_t>(games));
+            for(int seat=0;seat<2;++seat){
+                rollout_bin::put<std::uint8_t>(rollout,sampling[seat].enabled);
+                rollout_bin::put<double>(rollout,sampling[seat].temperature);
+                rollout_bin::put<std::uint32_t>(rollout,sampling[seat].seed);
+                rollout_bin::put_string(rollout,names[seat]);
+                rollout_bin::put_string(rollout,factories[seat].model_id);
+            }
         }
         std::ofstream trace;
         if (!trace_path.empty()) {
@@ -239,7 +267,18 @@ int main(int argc, char** argv) {
             }
             const auto game_seed=seed ? std::optional<std::uint32_t>(*seed+game) : std::nullopt;
             const auto result = play(a, b, names, table, game, trace_path.empty() ? nullptr : &trace,
-                                     replay_dir.empty() ? nullptr : &replay, factories, game_sampling, game_seed);
+                                     replay_dir.empty() ? nullptr : &replay, rollout_path.empty() ? nullptr : &rollout,
+                                     factories, game_sampling, game_seed);
+            if(rollout.is_open()) {
+                rollout_bin::put<std::uint8_t>(rollout,'T');
+                rollout_bin::put<std::uint32_t>(rollout,game);
+                rollout_bin::put<std::int8_t>(rollout,static_cast<std::int8_t>(result.winner));
+                rollout_bin::put<std::uint32_t>(rollout,result.steps);
+                rollout_bin::put<std::uint16_t>(rollout,static_cast<std::uint16_t>(result.agent_errors));
+                rollout_bin::put<std::uint16_t>(rollout,static_cast<std::uint16_t>(result.engine_errors));
+                rollout.flush();
+                if(!rollout) throw std::runtime_error("Cannot finish rollout game");
+            }
             if(replay.is_open()) {
                 replay<<"{\"type\":\"terminal\",\"game\":"<<game<<",\"result\":"<<result.winner
                       <<",\"steps\":"<<result.steps<<",\"agent_errors\":"<<result.agent_errors

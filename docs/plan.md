@@ -58,7 +58,7 @@
 1. **No learned agent beats the rule bot yet** (3-seed means): rule bot 1048, GBDT 1026, Transformer 1007, toy PPO 997 BT. Each imitation step loses about 20 BT, even at 92–96% per-decision agreement. Pooled, the Transformer vs. GBDT win rate is 0.448 [0.41, 0.49].
 2. **The critic is weak:** explained variance 0.31, validation value loss rises after epoch 3, and value ECE warned on 1 of 3 seeds. PPO advantages depend on it.
 3. **PPO is untested at real size.** This is the main open question for implementation and methodology (22 pts).
-4. **Disk is a hard limit.** One full PPO cycle writes ~43 GB raw; the Eden quota is 200 GB. Rollouts are now archived per cycle (`keep_rollouts: false`): raw JSON compresses ~150×, and regenerable arrays are dropped with their sha256 kept.
+4. **Disk is a hard limit.** (Dec 2026: PPO now writes ~9 GB of binary learner decisions to node-local `/tmp` and deletes them after training; the JSON path below is only used by `make ppo-parity`.) One full PPO cycle wrote ~43 GB raw JSON; the Eden quota is 200 GB. Rollouts are now archived per cycle (`keep_rollouts: false`): raw JSON compresses ~150×, and regenerable arrays are dropped with their sha256 kept.
 5. **The opponent pool is narrow, and training and evaluation share it.** See the next section.
 
 ## Opponent pool: why it matters, and why it wasn't discussed earlier
