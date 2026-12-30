@@ -111,11 +111,16 @@ public:
     virtual ~Agent() = default;
     virtual std::vector<int> decide(const Observation& obs) = 0;
     virtual void write_training_record(std::ostream&, const Observation&, const std::vector<int>&) const {};
+    // Binary PPO record of the last decision (agents/cpp/rollout_bin.h); sampled learners only.
+    virtual void write_rollout_record(std::ostream&, const Observation&, const std::vector<int>&,
+                                      int /*game*/, int /*seat*/, int /*step*/) const {
+        throw std::runtime_error("Agent does not support binary rollout records");
+    }
 };
 struct SamplingOptions { bool enabled=false; std::uint32_t seed=0; double temperature=1.; };
 struct AgentFactory {
     std::string schema_id, model_id;
-    bool supports_sampling=false;
+    bool supports_sampling=false, supports_rollout_bin=false;
     std::function<std::unique_ptr<Agent>(SamplingOptions)> create;
 };
 } // namespace official

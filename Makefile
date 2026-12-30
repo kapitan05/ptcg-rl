@@ -475,10 +475,26 @@ mega-lucario-ppo-train-next-cycle: $(ARENA)
 	  --updates $(PPO_UPDATES)
 
 # ---- Team experiment layer (src/ptcg_exp) ------------------------------------------
-.PHONY: test smoke
+.PHONY: test smoke build-ppo ppo-parity
 test:
 	uv run ruff check src tests
-	uv run pytest tests/ -q
+	uv run pytest tests/ src/agents/mega_lucario/tests/test_binrollout.py -q
+
+# Separate PPO binary with --rollout-bin so build/arena_cpp keeps the sha256 bound to B0 arena_v1.
+PPO_ARENA ?= build/ppo/arena_cpp
+build-ppo:
+	$(PYTHON) src/tools/build_cpp_engine.py --output $(PPO_ARENA)
+
+# Code-change gate for PPO (features, Transformer, export, C++ inference): binary rollout ==
+# JSON replay extraction and a full fp64 behavior audit. Not run per cycle.
+PPO_PARITY_CHECKPOINT ?= baselines/b0/s0/ppo/model.pt
+PPO_PARITY_GBDT ?= baselines/b0/gbdt/model.gbdt
+PPO_PARITY_DIR ?= outputs/mega_lucario/ppo_parity
+ppo-parity:
+	rm -rf $(PPO_PARITY_DIR)
+	$(PYTHON) src/agents/mega_lucario/ppo/scripts/parity.py --checkpoint $(PPO_PARITY_CHECKPOINT) \
+	  --gbdt-model $(PPO_PARITY_GBDT) --output-dir $(PPO_PARITY_DIR) --games 120 --workers 16 \
+	  --binary $(PPO_ARENA)
 
 # End-to-end smoke of every stage + gates at toy size; run on Eden (or any machine with the engine).
 smoke:

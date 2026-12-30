@@ -31,7 +31,7 @@ All comparisons in the project use **this exact protocol**. Changing it means a 
 3. Python features ≡ C++ features, exactly (extraction).
 4. GBDT C++ scores ≡ LightGBM within 1e-10 (`gbdt/scripts/audit.py`).
 5. Transformer C++ ≡ PyTorch within 2e-5 (`transformer/scripts/validate.py`).
-6. PPO behavior audit within 2e-5, and every new checkpoint is re-exported and validated.
+6. PPO behavior audit within 2e-5 (per cycle: 2,048 evenly spaced decisions; on PPO/feature/C++ code changes: `make ppo-parity`, full audit + binary rollout == JSON replay extraction), and every new checkpoint is re-exported and validated.
 7. Contract IDs are consistent across checkpoint, rollout and binary.
 8. No leakage: train/validation/test split by game (hashes disjoint); evaluation seeds disjoint from training.
 
