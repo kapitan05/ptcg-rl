@@ -35,6 +35,19 @@ if TYPE_CHECKING:
 
 
 DEFAULTS = json.loads((ROOT / "src/agents/mega_lucario/ppo/config.json").read_text())
+KNOWN_AGENTS = frozenset(
+    f"{deck}{suffix}"
+    for deck in ("mega_lucario", "dragapult", "iono", "mega_abomasnow")
+    for suffix in ("", "_gbdt", "_transformer")
+)
+
+
+def deck_for_agent(agent: str) -> str:
+    """Return the bundled deck directory name for any registered C++ arena agent."""
+    for suffix in ("_transformer", "_gbdt"):
+        if agent.endswith(suffix):
+            return agent[: -len(suffix)]
+    return agent
 
 
 @dataclass(frozen=True)
@@ -115,9 +128,11 @@ def collect(
     audit_threads: int = 1,
     opponent_weights: dict[str, float] | None = None,
     opponent_models: dict[str, str] | None = None,
+    opponent_agents: dict[str, str] | None = None,
     scratch: Path | None = None,
     audit_decisions: int = 2048,
     json_replays: bool = False,
+    prize_reward: float = 0.0,
 ) -> dict[str, Any]:
     """Freeze a policy, collect fresh sampled matches, and audit its behavior statistics.
 
@@ -165,8 +180,13 @@ def collect(
     )
     total = sum(allocation.values())
     opponent_models = {} if opponent_models is None else opponent_models
+    opponent_agents = {} if opponent_agents is None else opponent_agents
     if set(opponent_models) - set(opponents) or "self" in opponent_models:
         raise ValueError("Invalid fixed opponent models")
+    if set(opponent_agents) - set(opponents) or "self" in opponent_agents:
+        raise ValueError("Invalid opponent agent mapping")
+    if any(agent not in KNOWN_AGENTS for agent in opponent_agents.values()):
+        raise ValueError("Unknown opponent agent")
     if seed + total > 2**32 or sample_seed + 2 * total > 2**32:
         raise ValueError("Seed range overflow")
     if (
@@ -203,11 +223,12 @@ def collect(
     def run(job: RolloutJob) -> list[dict[str, Any]]:
         """Run and validate one sampled opponent/seat match batch."""
         opponent, seat, count, offset = job.opponent, job.seat, job.count, job.offset
-        rival = (
-            "mega_lucario_transformer"
-            if opponent == "self" or opponent in opponent_models
-            else opponent
-        )
+        if opponent in opponent_agents:
+            rival = opponent_agents[opponent]
+        elif opponent == "self" or opponent in opponent_models:
+            rival = "mega_lucario_transformer"
+        else:
+            rival = opponent
         names = (
             ["mega_lucario_transformer", rival]
             if seat == 0
@@ -230,11 +251,7 @@ def collect(
             command += ["--replay-dir", str(output / "replays" / group / chunk)]
         for side, name in enumerate(names):
             letter = "a" if side == 0 else "b"
-            deck = (
-                "mega_lucario"
-                if name in ("mega_lucario_transformer", "mega_lucario_gbdt")
-                else name
-            )
+            deck = deck_for_agent(name)
             command += [
                 f"--agent-{letter}",
                 name,
@@ -251,6 +268,7 @@ def collect(
                     str(job.learner_sample_seed(sample_seed)),
                 ]
             elif name == "mega_lucario_gbdt":
+                assert gbdt_model is not None
                 command += [f"--model-{letter}", str(gbdt_model.resolve())]
         log_dir = output / "logs" / f"{opponent}-seat{seat}"
         log_dir.mkdir(parents=True, exist_ok=True)
@@ -352,7 +370,9 @@ def collect(
         )
         for j in jobs
     ]
-    rollout_index, manifest = build_index(files, sha256(checkpoint), temperature, extract_workers)
+    rollout_index, manifest = build_index(
+        files, sha256(checkpoint), temperature, extract_workers, prize_reward=prize_reward
+    )
     manifest["contract_id"] = CONTRACT_ID
     np.savez(output / "index.npz", **rollout_index)  # type: ignore[arg-type]
     manifest["index_sha256"] = sha256(output / "index.npz")
@@ -379,6 +399,7 @@ def collect(
         games_per_opponent=games_per_opponent,
         total_games=total,
         opponent_weights=weights,
+        opponent_agents=opponent_agents,
         allocated_games=allocation,
         fixed_model_sha256={n: sha256(p) for n, p in opponent_models.items()},
         game_fraction={n: allocation[n] / total for n in opponents},
@@ -392,7 +413,12 @@ def collect(
         audit_decisions=audit_decisions,
         gbdt_model_sha256=sha256(gbdt_model) if gbdt_model else None,
         reward=DEFAULTS["reward"],
-        timestep="one learner decision, sum prefix logp; terminal-only reward",
+        prize_reward=prize_reward,
+        timestep=(
+            f"one learner decision, sum prefix logp; milestone prize shaping ({prize_reward})"
+            if prize_reward > 0.0
+            else "one learner decision, sum prefix logp; terminal-only reward"
+        ),
     )
     manifest["arena_results"] = results
     (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
@@ -434,6 +460,12 @@ if __name__ == "__main__":
     p.add_argument("--audit-decisions", type=int, default=2048, help="0 = all decisions")
     p.add_argument("--scratch-dir", type=Path, help="Binary chunks (default: <output>/bin)")
     p.add_argument("--json-replays", action="store_true", help="Also write JSON replays")
+    p.add_argument(
+        "--prize-reward",
+        type=float,
+        default=0.0,
+        help="Milestone-advance reward per prize card taken (0=off, max 1/6)",
+    )
     a = p.parse_args()
     roster = json.loads(a.opponent_config.read_text()) if a.opponent_config else {}
     collect(
@@ -453,7 +485,9 @@ if __name__ == "__main__":
         audit_threads=a.audit_threads,
         opponent_weights=roster.get("weights"),
         opponent_models=roster.get("models"),
+        opponent_agents=roster.get("agents"),
         scratch=a.scratch_dir,
         audit_decisions=a.audit_decisions,
         json_replays=a.json_replays,
+        prize_reward=a.prize_reward,
     )

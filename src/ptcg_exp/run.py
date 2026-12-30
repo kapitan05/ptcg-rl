@@ -21,7 +21,7 @@ from ptcg_exp import config as config_mod
 from ptcg_exp import slurm
 from ptcg_exp.config import League
 from ptcg_exp.cycle_metrics import cycle_metrics
-from ptcg_exp.evaluate import evaluate
+from ptcg_exp.evaluate import agent_for, evaluate
 from ptcg_exp.features_merge import merge
 from ptcg_exp.seeds import derive
 from ptcg_exp.subsets import make_subset
@@ -60,21 +60,56 @@ def league_roster(snapshots: dict[str, Path], league: League, win_rates: dict[st
     `snapshots` maps stable aliases (oldest first) to .bin files, so PFSP win rates from the
     previous cycle map back onto the same opponents.
     """
-    names = list(snapshots)
-    recent = names[len(names) - league.recent :] if league.recent else []
-    rest = names[: len(names) - len(recent)]
-    older: list[str] = []
-    if league.older and rest:
-        step = len(rest) / league.older
-        older = list(dict.fromkeys(rest[int(k * step)] for k in range(league.older)))
-    models = {n: str(snapshots[n]) for n in older + recent}
-    weights = {n: 1.0 for n in DEFAULT_OPPONENTS} | {n: league.snapshot_weight for n in models}
-    if league.pfsp:
+    return build_ppo_roster(
+        base_opponents=list(DEFAULT_OPPONENTS),
+        extra_models={},
+        extra_agents={},
+        weight_overrides={},
+        snapshots=snapshots,
+        league=league,
+        win_rates=win_rates,
+    )
+
+
+def build_ppo_roster(
+    base_opponents: list[str],
+    extra_models: dict[str, Path],
+    extra_agents: dict[str, str],
+    weight_overrides: dict[str, float],
+    snapshots: dict[str, Path],
+    league: League | None,
+    win_rates: dict[str, float],
+) -> JSON:
+    """Build a run_cycle opponent config combining base opponents, extra models and league."""
+    models: dict[str, str] = {n: str(p) for n, p in extra_models.items()}
+    agents: dict[str, str] = dict(extra_agents)
+    weights: dict[str, float] = {n: 1.0 for n in base_opponents}
+    for n in extra_models:
+        weights[n] = 1.0
+    if league is not None:
+        names = list(snapshots)
+        recent = names[len(names) - league.recent :] if league.recent else []
+        rest = names[: len(names) - len(recent)]
+        older: list[str] = []
+        if league.older and rest:
+            step = len(rest) / league.older
+            older = list(dict.fromkeys(rest[int(k * step)] for k in range(league.older)))
+        for n in older + recent:
+            models[n] = str(snapshots[n])
+            weights[n] = league.snapshot_weight
+    for alias, w in weight_overrides.items():
+        if alias not in weights:
+            raise ValueError(f"Unknown opponent in opponent_weights: {alias}")
+        weights[alias] = w
+    if league is not None and league.pfsp:
         weights = {
             n: w * max(league.pfsp_floor, 1.0 - win_rates.get(n, 0.5)) ** league.pfsp_power
             for n, w in weights.items()
         }
-    return dict(opponents=list(weights), weights=weights, models=models)
+    out: JSON = dict(opponents=list(weights), weights=weights, models=models)
+    if agents:
+        out["agents"] = agents
+    return out
 
 
 class GateError(RuntimeError):
@@ -555,7 +590,23 @@ class Pipeline:
             else self.out["transformer_checkpoint"]
         )
         gbdt = str(ROOT / p.gbdt_model) if p.gbdt_model else self.out["gbdt_model"]
-        inputs = _hash(p.model_dump(), sha256(Path(ckpt)), sha256(Path(gbdt)), self.seed)
+        dump = p.model_dump()
+        for k, default in (
+            ("opponents", None),
+            ("extra_opponents", {}),
+            ("opponent_weights", {}),
+            ("prize_reward", 0.0),
+        ):
+            if dump.get(k) == default:
+                del dump[k]
+        extra_hashes = {
+            alias: sha256(ROOT / raw.format(seed=self.seed))
+            for alias, raw in sorted(p.extra_opponents.items())
+        }
+        hash_parts: list[object] = [dump, sha256(Path(ckpt)), sha256(Path(gbdt)), self.seed]
+        if extra_hashes:
+            hash_parts.append(extra_hashes)
+        inputs = _hash(*hash_parts)
         if self.run.stage_done("ppo", inputs):
             return
         base = self.dir / "ppo"
@@ -660,7 +711,8 @@ class Pipeline:
                 self.cfg.health.kl_target,
                 "--kl-early-stop",
                 p.kl_early_stop,
-                *self._league_args(i, base),
+                *(["--prize-reward", p.prize_reward] if p.prize_reward > 0 else []),
+                *self._roster_args(i, base),
             ),
             log,
         )
@@ -670,36 +722,58 @@ class Pipeline:
         root = os.environ.get("PTCG_SCRATCH") or os.environ.get("TMPDIR")
         return ["--scratch-dir", str(Path(root) / f"ptcg-ppo-{self.dir.name}")] if root else []
 
-    def _league_args(self, i: int, base: Path) -> list[str | int | float]:
-        """Snapshot-league (+PFSP) roster for cycle i, written as a run_cycle opponent config."""
+    def _roster_args(self, i: int, base: Path) -> list[str | int | float]:
+        """Opponent roster (custom pool, other-deck models, snapshot league, PFSP) for cycle i."""
         p = self.cfg.stages.ppo
         assert p is not None
-        if p.league is None:
+        if (
+            p.league is None
+            and p.opponents is None
+            and not p.extra_opponents
+            and not p.opponent_weights
+        ):
             return []
-        start = Path(
-            str(ROOT / p.checkpoint.format(seed=self.seed))
-            if p.checkpoint
-            else self.out["transformer_checkpoint"]
-        ).with_suffix(".bin")
-        snapshots: dict[str, Path] = {}
-        for k, s in enumerate(p.league.seed_pool):
-            snapshots[f"snap_pool{k}"] = ROOT / s.format(seed=self.seed)
-        snapshots["snap_start"] = start
-        for k in range(i):
-            snapshots[f"snap_c{k:03d}"] = base / f"cycle-{k:03d}/models/model.bin"
+        extra_models: dict[str, Path] = {}
+        extra_agents: dict[str, str] = {}
+        for alias, raw in p.extra_opponents.items():
+            resolved = ROOT / raw.format(seed=self.seed)
+            extra_models[alias] = resolved
+            extra_agents[alias] = agent_for(str(resolved))
         unique: dict[str, Path] = {}
-        for alias, path in snapshots.items():  # the start .bin may also be in seed_pool
-            if path.exists() and path.resolve() not in {q.resolve() for q in unique.values()}:
-                unique[alias] = path
-        roster = league_roster(
-            unique,
-            p.league,
-            _previous_win_rates(base / f"cycle-{i - 1:03d}/health.json") if i else {},
+        if p.league is not None:
+            start = Path(
+                str(ROOT / p.checkpoint.format(seed=self.seed))
+                if p.checkpoint
+                else self.out["transformer_checkpoint"]
+            ).with_suffix(".bin")
+            snapshots: dict[str, Path] = {}
+            for k, s in enumerate(p.league.seed_pool):
+                snapshots[f"snap_pool{k}"] = ROOT / s.format(seed=self.seed)
+            snapshots["snap_start"] = start
+            for k in range(i):
+                snapshots[f"snap_c{k:03d}"] = base / f"cycle-{k:03d}/models/model.bin"
+            for alias, path in snapshots.items():  # the start .bin may also be in seed_pool
+                if path.exists() and path.resolve() not in {q.resolve() for q in unique.values()}:
+                    unique[alias] = path
+        base_opponents = list(p.opponents) if p.opponents is not None else list(DEFAULT_OPPONENTS)
+        roster = build_ppo_roster(
+            base_opponents=base_opponents,
+            extra_models=extra_models,
+            extra_agents=extra_agents,
+            weight_overrides=p.opponent_weights,
+            snapshots=unique,
+            league=p.league,
+            win_rates=_previous_win_rates(base / f"cycle-{i - 1:03d}/health.json") if i else {},
         )
         path = self.dir / "ppo_rosters" / f"cycle-{i:03d}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(roster, indent=2) + "\n")
-        self.run.log("ppo_roster", cycle=i, weights=roster["weights"])
+        self.run.log(
+            "ppo_roster",
+            cycle=i,
+            weights=roster["weights"],
+            agents=roster.get("agents", {}),
+        )
         return ["--opponents", *roster["opponents"], "--opponent-config", str(path)]
 
     @staticmethod

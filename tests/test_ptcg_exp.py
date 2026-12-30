@@ -580,3 +580,70 @@ def test_combine_seeds_uses_seed_spread() -> None:
         [dict(pooled=dict(diff=d, se=0.004)) for d in (0.05, 0.06, 0.055)]
     )
     assert agree["verdict"] == "better"
+
+
+def test_c07_c08_c09_hashes_and_roster_and_observability(tmp_path: Path) -> None:
+    """Late PPO fields keep C/01 and C/07 hashes intact; custom pools & shaping metrics work."""
+    from ptcg_exp.cycle_metrics import cycle_metrics
+    from ptcg_exp.evaluate import agent_for
+    from ptcg_exp.run import DEFAULT_OPPONENTS, build_ppo_roster
+
+    assert config.load(ROOT / "configs/exp/C/01_ppo_baseline.yaml").config_hash()[:8] == "ba1b0384"
+    assert (
+        config.load(ROOT / "configs/exp/C/07_ppo_control_100.yaml").config_hash()[:8] == "c84fc94d"
+    )
+    assert agent_for("baselines/b0/opponents/dragapult/model.gbdt") == "dragapult_gbdt"
+    assert agent_for("baselines/b0/opponents/iono/model.gbdt") == "iono_gbdt"
+    assert agent_for("baselines/b0/opponents/mega_abomasnow/model.gbdt") == "mega_abomasnow_gbdt"
+    roster = build_ppo_roster(
+        base_opponents=list(DEFAULT_OPPONENTS),
+        extra_models={"dragapult_gbdt": tmp_path / "d.gbdt", "iono_gbdt": tmp_path / "i.gbdt"},
+        extra_agents={"dragapult_gbdt": "dragapult_gbdt", "iono_gbdt": "iono_gbdt"},
+        weight_overrides={"dragapult_gbdt": 2.0},
+        snapshots={},
+        league=None,
+        win_rates={},
+    )
+    assert roster["agents"] == {"dragapult_gbdt": "dragapult_gbdt", "iono_gbdt": "iono_gbdt"}
+    assert roster["weights"]["dragapult_gbdt"] == 2.0  # type: ignore[index]
+    assert roster["weights"]["iono_gbdt"] == 1.0  # type: ignore[index]
+    # Observability: per-opponent win rates and reward_shaping flow into cycle_metrics.
+    cycle = tmp_path / "ppo/cycle-001"
+    (cycle / "models").mkdir(parents=True)
+    (cycle / "models/training.json").write_text(
+        json.dumps(
+            dict(
+                mean_metrics=dict(approximate_kl=0.003),
+                reward_shaping=dict(mean_prizes_taken_win=5.2, mean_prizes_taken_loss=2.1),
+                timings=dict(updates=12.5),
+            )
+        )
+    )
+    (cycle / "health.json").write_text(
+        json.dumps(
+            dict(
+                status="pass",
+                checks=[
+                    dict(
+                        check="win_rate_per_opponent_seat",
+                        value={"dragapult_gbdt/seat0": 0.6, "dragapult_gbdt/seat1": 0.8},
+                    )
+                ],
+            )
+        )
+    )
+    m = cycle_metrics(cycle)
+    assert m["shaping/mean_prizes_taken_win"] == pytest.approx(5.2)
+    assert m["timing/updates"] == pytest.approx(12.5)
+    assert m["opp_winrate/dragapult_gbdt"] == pytest.approx(0.7)
+    # GAE sanity allows lambda-return overshoot up to 1 + 6*prize_reward when shaping is active,
+    # while still failing unshaped runs whose returns exceed 1.0.
+    c_shaped = _cycle(tmp_path / "shaped")
+    tpath = c_shaped / "models/training.json"
+    tdata = json.loads(tpath.read_text())
+    tdata["health_inputs"]["return_range"] = [-1.0, 1.08]
+    tpath.write_text(json.dumps(tdata))
+    assert _status(health.check_cycle(c_shaped, config.HealthThresholds()), "gae_sanity") == "fail"
+    tdata["reward_shaping"] = {"prize_reward": 0.05}
+    tpath.write_text(json.dumps(tdata))
+    assert _status(health.check_cycle(c_shaped, config.HealthThresholds()), "gae_sanity") == "pass"

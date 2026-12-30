@@ -1,0 +1,17 @@
+# C/08 (Maksim #3): Other-deck learned opponents (population diversity).
+# Adds the frozen Dragapult GBDT and Iono GBDT from B0 to the PPO training pool (equal weight
+# 1.0 alongside the 6 default opponents). Mega Abomasnow GBDT stays strictly HELD OUT so we can
+# separate real cross-deck generalization from memorization of the added opponents.
+# Paired against C/07 (plain PPO control) at cycle 15 (c14) and cycle 30 (final) on arena_v1.
+extends: 07_ppo_control_100.yaml
+name: ppo_other_deck_pool
+owner: C
+question: Does adding learned other-deck opponents (Dragapult GBDT, Iono GBDT) to PPO training improve strength and generalization to held-out Mega Abomasnow GBDT?
+hypothesis: Training against stronger learned Dragapult and Iono opponents improves win rate on Dragapult/Iono and transfers positively to strictly held-out Mega Abomasnow GBDT and rule bots at equal game budget (30 cycles x 5,000 games).
+stages:
+  ppo:
+    cycles: 30
+    eval_cycles: [14]
+    extra_opponents:
+      dragapult_gbdt: baselines/b0/opponents/dragapult/model.gbdt
+      iono_gbdt: baselines/b0/opponents/iono/model.gbdt
