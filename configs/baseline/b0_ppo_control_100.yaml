@@ -1,0 +1,9 @@
+# Control, cycles 61-100: continue each seed's b0_ppo_control_30_cont run from its final model.pt (weights +
+# optimizer state), another 40 cycles with the same recipe. Rates cycle 80 (eval_cycles 19) and 100 (final).
+extends: b0_ppo_control_30_cont.yaml
+name: b0_ppo_control_100
+stages:
+  ppo:
+    checkpoint: runs/B0-b0_ppo_control_30_cont-s{seed}-3dc1acfe/ppo/cycle-029/models/model.pt
+    cycles: 40
+    eval_cycles: [19]

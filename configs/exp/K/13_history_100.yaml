@@ -1,0 +1,10 @@
+# K/13: game memory, cycles 61-100: continue each seed's K-history_30_cont run. The ONLY difference from
+# configs/baseline/b0_ppo_control_100.yaml is the run it continues from.
+extends: ../../baseline/b0_ppo_control_100.yaml
+name: history_100
+owner: K
+question: Does the game-memory agent differ from the control at 100 cycles?
+hypothesis: The small gain seen at 30 cycles persists or grows; no effect is a valid result.
+stages:
+  ppo:
+    checkpoint: runs/K-history_30_cont-s{seed}-7b53898b/ppo/cycle-029/models/model.pt

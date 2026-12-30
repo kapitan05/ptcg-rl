@@ -1,0 +1,11 @@
+# K/12: game memory, cycles 31-60: continue each seed's K-history_30 run from its final model.pt (weights +
+# optimizer state). The ONLY difference from configs/baseline/b0_ppo_control_30_cont.yaml is the run it
+# continues from. Follow-up to K/11; see reports/history/README.md.
+extends: ../../baseline/b0_ppo_control_30_cont.yaml
+name: history_30_cont
+owner: K
+question: Does the game-memory agent differ from the control at 60 cycles?
+hypothesis: The small gain seen at 30 cycles persists or grows; no effect is a valid result.
+stages:
+  ppo:
+    checkpoint: runs/K-history_30-s{seed}-535e632a/ppo/cycle-029/models/model.pt
