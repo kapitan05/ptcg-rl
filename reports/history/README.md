@@ -58,6 +58,19 @@ held-out GBDT +1.6, +3.0, +0.7).
 The arena was rebuilt to add the new agent, so the control's evaluation was replayed with the new
 build (`control_eval.sh` does this for later checkpoints). The control was not retrained.
 
+Learning curve (secondary, `figures/strength_over_training.pdf`), memory minus control:
+
+| Cycle | Difference, pp | 95% interval over seeds |
+|---|---|---|
+| 6 | +0.6 | [-0.2, +1.4] |
+| 12 | +1.1 | [-1.3, +3.4] |
+| 18 | +1.2 | [-1.9, +4.3] |
+| 24 | +0.8 | [-2.2, +3.7] |
+| 30 | +0.9 | [-0.0, +1.8] |
+
+Data: `curves.csv` (`collect_curves.py`), `results_c30.csv`; figures: `make_figures.py`. In the figures,
+thin lines are seeds, thick lines their mean, and `GBDT*` marks opponents never met in training.
+
 ## Follow-up to 100 cycles (written before it runs)
 
 - Cycles 31-60: `K/12` against the existing `b0_ppo_control_30_cont`.
