@@ -9,6 +9,7 @@ replay path order, then seat, then step, so seeded runs give identical training 
 
 from __future__ import annotations
 
+import math
 import mmap
 import struct
 from concurrent.futures import ProcessPoolExecutor
@@ -28,11 +29,15 @@ MAGIC = b"PPOB"
 VERSION = 1
 WIDTH = 198
 LEARNER = "mega_lucario_transformer"
+# Global token row 0 stores generic(0, base[:20] + ...): base[6] = len(me["prize"]) is at col 12.
+MY_PRIZE_COLUMN = 12
+MAX_PRIZE_REWARD = 1.0 / 6.0
 _FILE_HEADER = struct.Struct("<4sIIQI")
 _SEAT = struct.Struct("<BdI")
 _DECISION = struct.Struct("<IBIdddH")
 _QUERY = struct.Struct("<Hh")
 _TERMINAL = struct.Struct("<IbIHH")
+_FLOAT32 = struct.Struct("<f")
 
 
 @dataclass(frozen=True)
@@ -72,27 +77,31 @@ def parse_file(path: Path) -> dict[str, Any]:
                     model=model,
                 )
             )
-        decisions: list[tuple[int, int, int, float, float, float, int]] = []
+        decisions: list[tuple[int, int, int, float, float, float, int, float]] = []
         q_offset: list[int] = []
         q_tokens: list[int] = []
         q_target: list[int] = []
         terminals: dict[int, tuple[int, int, int, int]] = {}
         size = len(buf)
         row_bytes = 4 * WIDTH
+        prize_byte_offset = MY_PRIZE_COLUMN * 4
         while offset < size:
             tag = buf[offset]
             offset += 1
             if tag == ord("D"):
                 game, seat, step, logp, value, entropy, queries = _DECISION.unpack_from(buf, offset)
                 offset += _DECISION.size
-                decisions.append((game, seat, step, logp, value, entropy, queries))
-                for _ in range(queries):
+                my_prize_raw = math.nan
+                for q_idx in range(queries):
                     tokens, target = _QUERY.unpack_from(buf, offset)
                     offset += _QUERY.size
+                    if q_idx == 0 and tokens > 0:
+                        (my_prize_raw,) = _FLOAT32.unpack_from(buf, offset + prize_byte_offset)
                     q_offset.append(offset)
                     q_tokens.append(tokens)
                     q_target.append(target)
                     offset += tokens * row_bytes
+                decisions.append((game, seat, step, logp, value, entropy, queries, my_prize_raw))
             elif tag == ord("T"):
                 game, result, steps, agent_errors, engine_errors = _TERMINAL.unpack_from(
                     buf, offset
@@ -117,6 +126,7 @@ def parse_file(path: Path) -> dict[str, Any]:
                 ("value", "<f8"),
                 ("entropy", "<f8"),
                 ("queries", "<u2"),
+                ("my_prize_raw", "<f4"),
             ],
         ),
         q_offset=np.asarray(q_offset, dtype=np.int64),
@@ -127,10 +137,79 @@ def parse_file(path: Path) -> dict[str, Any]:
     )
 
 
+def decode_prizes(raw: float) -> int:
+    """Invert sign-log1p encoding of Global token column 12 to an integer remaining prize count."""
+    if not math.isfinite(raw) or raw < -1e-4:
+        raise ValueError(f"Invalid encoded prize feature: {raw}")
+    value = math.expm1(raw)
+    count = int(round(value))
+    if abs(value - count) > 1e-2 or not 0 <= count <= 6:
+        raise ValueError(f"Decoded prize count out of [0, 6]: raw={raw}, decoded={value}")
+    return count
+
+
+def shape_episode_rewards(
+    prizes: Sequence[int], result: int, seat: int, prize_reward: float
+) -> tuple[list[float], dict[str, Any]]:
+    """Milestone-advance prize shaping keeping every future return G_t strictly inside [-1, 1].
+
+    Each observed drop in the learner's remaining prize count gives `+prize_reward * delta`
+    immediately at the decision preceding the drop (tracking the running minimum so total
+    observed prizes taken never exceeds 6). On a win (`result == seat`), the terminal step pays
+    `1.0 - shaping_sum` so total episode return G_0 == +1.0 (fast bench-out wins are never
+    penalized and the 51-bin [-1, 1] critic scale is preserved). On a loss, terminal pays -1.0
+    so G_0 = -1.0 + shaping_sum rewards partial progress; on a draw, terminal pays 0.0.
+    """
+    if not prizes:
+        raise ValueError("Empty episode")
+    if not math.isfinite(prize_reward) or not 0.0 < prize_reward <= MAX_PRIZE_REWARD + 1e-12:
+        raise ValueError(f"prize_reward must be in (0, 1/6], got {prize_reward}")
+    if any(not 0 <= p <= 6 for p in prizes):
+        raise ValueError(f"Prize counts must be in [0, 6]: {prizes}")
+    rewards = [0.0] * len(prizes)
+    # Leading zeros occur during pre-game setup (active/bench placement before 6 prizes are dealt).
+    # Initialize the running minimum on the first positive prize count.
+    initial: int | None = prizes[0] if prizes[0] > 0 else None
+    best: int | None = initial
+    shaping_sum = 0.0
+    nonzero_steps = 0
+    for k in range(len(prizes) - 1):
+        nxt = prizes[k + 1]
+        if best is None:
+            if nxt > 0:
+                initial = best = nxt
+        elif nxt < best:
+            delta = best - nxt
+            best = nxt
+            step_r = prize_reward * delta
+            rewards[k] = step_r
+            shaping_sum += step_r
+            nonzero_steps += 1
+    prizes_taken = (initial - best) if (initial is not None and best is not None) else 0
+    if result == 2:
+        rewards[-1] = 0.0
+    elif result == seat:
+        rewards[-1] = 1.0 - shaping_sum
+    else:
+        rewards[-1] = -1.0
+    return rewards, dict(
+        prizes_taken=int(prizes_taken),
+        shaping_sum=float(shaping_sum),
+        nonzero_steps=int(nonzero_steps),
+    )
+
+
 def build_index(
-    files: Sequence[BinFile], behavior_id: str, temperature: float, workers: int = 1
+    files: Sequence[BinFile],
+    behavior_id: str,
+    temperature: float,
+    workers: int = 1,
+    *,
+    prize_reward: float = 0.0,
 ) -> tuple[dict[str, NDArray[Any]], dict[str, Any]]:
     """Validate all chunks and return decision scalars + query offsets in JSON-path order."""
+    if not math.isfinite(prize_reward) or not 0.0 <= prize_reward <= MAX_PRIZE_REWARD + 1e-12:
+        raise ValueError(f"prize_reward must be in [0, 1/6], got {prize_reward}")
     files = sorted(files, key=lambda f: (f.group, f.chunk))
     if workers > 1 and len(files) > 1:
         with ProcessPoolExecutor(max_workers=min(workers, len(files))) as pool:
@@ -152,6 +231,7 @@ def build_index(
     seen: set[tuple[int, tuple[str, ...]]] = set()
     zero_queries = 0
     query_base = 0
+    shaping_episodes: list[tuple[int, int, float, int]] = []  # (outcome, prizes, sum, nonzero)
     for file_id, (info, part) in enumerate(zip(files, parsed, strict=True)):
         sampled = [s for s in part["seats"] if s["sampled"]]
         if not sampled or any(
@@ -204,6 +284,7 @@ def build_index(
                 rows = rows[np.argsort(dec["step"][rows], kind="stable")]
                 begin = len(scalars["old_logp"])
                 episode = len(episodes)
+                ep_prize_raw: list[float] = []
                 for row in rows:
                     count = int(dec["queries"][row])
                     if count == 0:
@@ -216,23 +297,45 @@ def build_index(
                     scalars["done"].append(False)
                     scalars["episode"].append(episode)
                     scalars["step"].append(int(dec["step"][row]))
+                    ep_prize_raw.append(float(dec["my_prize_raw"][row]))
                     d_file.append(file_id)
                     d_first.append(query_base + int(first_query[row]))
                     d_count.append(count)
                 if len(scalars["old_logp"]) == begin:
                     raise ValueError("No learner decisions in episode")
-                reward = 0.0 if result == 2 else (1.0 if result == seat else -1.0)
-                scalars["reward"][-1] = reward
-                scalars["done"][-1] = True
-                episodes.append(
-                    dict(
-                        game=games[-1]["path"],
-                        seat=seat,
-                        begin=begin,
-                        end=len(scalars["old_logp"]),
-                        reward=reward,
+                terminal_reward = 0.0 if result == 2 else (1.0 if result == seat else -1.0)
+                if prize_reward > 0.0:
+                    prizes = [decode_prizes(v) for v in ep_prize_raw]
+                    shaped, s_stats = shape_episode_rewards(prizes, result, seat, prize_reward)
+                    scalars["reward"][begin:] = shaped
+                    ep_return = float(sum(shaped))
+                    outcome = 0 if result == 2 else (1 if result == seat else -1)
+                    shaping_episodes.append(
+                        (
+                            outcome,
+                            s_stats["prizes_taken"],
+                            s_stats["shaping_sum"],
+                            s_stats["nonzero_steps"],
+                        )
                     )
+                else:
+                    scalars["reward"][-1] = terminal_reward
+                    ep_return = terminal_reward
+                scalars["done"][-1] = True
+                ep_entry: dict[str, Any] = dict(
+                    game=games[-1]["path"],
+                    seat=seat,
+                    begin=begin,
+                    end=len(scalars["old_logp"]),
+                    reward=ep_return,
                 )
+                if prize_reward > 0.0:
+                    ep_entry.update(
+                        terminal_reward=terminal_reward,
+                        prizes_taken=shaping_episodes[-1][1],
+                        shaping_sum=shaping_episodes[-1][2],
+                    )
+                episodes.append(ep_entry)
         query_base += len(part["q_offset"])
     if not d_file:
         raise ValueError("No PPO trajectories")
@@ -259,7 +362,7 @@ def build_index(
         or np.any(index["q_target"][used] >= index["q_tokens"][used])
     ):
         raise ValueError("Invalid PPO action")
-    report = dict(
+    report: dict[str, Any] = dict(
         format="ptcg-ppo-rollout-v2",
         temperature=temperature,
         behavior_sha256=behavior_id,
@@ -274,6 +377,27 @@ def build_index(
         rows=int(index["q_tokens"][used].sum()),
         zero_query_decisions=zero_queries,
     )
+    if prize_reward > 0.0:
+        wins = [e for e in shaping_episodes if e[0] == 1]
+        losses = [e for e in shaping_episodes if e[0] == -1]
+        nonzero_dec = sum(e[3] for e in shaping_episodes)
+        report["prize_reward"] = float(prize_reward)
+        report["reward_shaping"] = dict(
+            mode="milestone_advance",
+            prize_reward=float(prize_reward),
+            mean_prizes_taken_all=float(np.mean([e[1] for e in shaping_episodes])),
+            mean_prizes_taken_win=float(np.mean([e[1] for e in wins])) if wins else 0.0,
+            mean_prizes_taken_loss=float(np.mean([e[1] for e in losses])) if losses else 0.0,
+            mean_shaping_sum_all=float(np.mean([e[2] for e in shaping_episodes])),
+            mean_shaping_sum_win=float(np.mean([e[2] for e in wins])) if wins else 0.0,
+            mean_shaping_sum_loss=float(np.mean([e[2] for e in losses])) if losses else 0.0,
+            nonzero_intermediate_decisions=int(nonzero_dec),
+            nonzero_intermediate_fraction=float(nonzero_dec / len(d_file)),
+            terminal_win_rate=float(
+                sum(1.0 if e[0] == 1 else (0.5 if e[0] == 0 else 0.0) for e in shaping_episodes)
+                / len(shaping_episodes)
+            ),
+        )
     return index, report
 
 

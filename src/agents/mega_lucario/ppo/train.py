@@ -149,11 +149,22 @@ def load_binary_rollout(
         or np.any(index["old_entropy"] < 0)
     ):
         raise ValueError("Invalid behavior statistics")
-    if (
-        np.any(index["reward"][~index["done"]] != 0)
-        or not np.isin(index["reward"][index["done"]], [-1, 0, 1]).all()
-    ):
-        raise ValueError("Invalid terminal rewards")
+    prize_reward = float(manifest.get("prize_reward", 0.0))
+    if prize_reward == 0.0:
+        if (
+            np.any(index["reward"][~index["done"]] != 0)
+            or not np.isin(index["reward"][index["done"]], [-1, 0, 1]).all()
+        ):
+            raise ValueError("Invalid terminal rewards")
+    else:
+        if not np.isfinite(prize_reward) or not 0.0 < prize_reward <= 1.0 / 6.0 + 1e-12:
+            raise ValueError("Invalid prize_reward in rollout manifest")
+        if (
+            np.any(index["reward"][~index["done"]] < -1e-8)
+            or np.any(index["reward"][~index["done"]] > 6 * prize_reward + 1e-8)
+            or np.any(np.abs(index["reward"][index["done"]]) > 1.0 + 1e-8)
+        ):
+            raise ValueError("Invalid shaped rewards")
     return index, manifest, paths
 
 
@@ -480,6 +491,7 @@ def train(
         opponent_distribution=manifest["collection"],
         hardware=torch.cuda.get_device_name(0) if device == "cuda" else "CPU",
         timings=timings,
+        **({"reward_shaping": manifest["reward_shaping"]} if "reward_shaping" in manifest else {}),
     )
     # Keep initialization provenance, but never present distillation metrics as PPO metrics.
     result = {

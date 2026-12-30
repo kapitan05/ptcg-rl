@@ -120,6 +120,13 @@ class PpoStage(Strict):
     # (0 = off, the repo default).
     kl_early_stop: float = 0.0
     league: League | None = None
+    # Optional opponent-pool customization (other-deck learned opponents, matchup experts).
+    # All omitted from config_hash at default so earlier run IDs remain unchanged.
+    opponents: list[str] | None = None  # None = DEFAULT_OPPONENTS
+    extra_opponents: dict[str, str] = Field(default_factory=dict)  # alias -> model path ("{seed}")
+    opponent_weights: dict[str, float] = Field(default_factory=dict)  # alias -> sampling weight
+    # Milestone-advance prize shaping (0 = off, terminal win/loss only; max 1/6).
+    prize_reward: float = 0.0
 
 
 class EvalStage(Strict):
@@ -190,7 +197,14 @@ class ExperimentConfig(Strict):
         return hashlib.sha256(payload.encode()).hexdigest()
 
 
-_PPO_LATE_DEFAULTS: dict[str, object] = {"kl_early_stop": 0.0, "league": None}
+_PPO_LATE_DEFAULTS: dict[str, object] = {
+    "kl_early_stop": 0.0,
+    "league": None,
+    "opponents": None,
+    "extra_opponents": {},
+    "opponent_weights": {},
+    "prize_reward": 0.0,
+}
 
 
 def _merge(base: dict[str, object], override: dict[str, object]) -> dict[str, object]:

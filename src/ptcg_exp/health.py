@@ -140,13 +140,17 @@ def update_checks(training: JSON, t: HealthThresholds, previous: JSON | None) ->
         return out
     adv = hi["raw_advantage"]
     rr = hi["return_range"]
-    ok = adv["nonfinite"] == 0 and -1 - 1e-6 <= rr[0] and rr[1] <= 1 + 1e-6
+    # For terminal-only rewards GAE lambda-returns stay in [-1, 1]. With milestone prize shaping
+    # (r_t >= 0, sum r_t <= 6*c), 1-step TD bootstraps r_t + V(s_{t+1}) can reach 1 + 6*c.
+    pr = float((training.get("reward_shaping") or {}).get("prize_reward", 0.0))
+    hi_bound = 1.0 + 6.0 * pr
+    ok = adv["nonfinite"] == 0 and -1 - 1e-6 <= rr[0] and rr[1] <= hi_bound + 1e-6
     out.append(
         _check(
             "gae_sanity",
             "pass" if ok else "fail",
             dict(adv=adv, return_range=rr),
-            "no non-finite advantages; returns within [-1, 1]",
+            f"no non-finite advantages; returns within [-1, {hi_bound:g}]",
         )
     )
     ev0 = hi["explained_variance_before"]

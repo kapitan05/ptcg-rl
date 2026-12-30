@@ -65,6 +65,12 @@ def main() -> None:
         action="store_true",
         help="Keep binary chunks after training (default: delete; collection is seeded)",
     )
+    p.add_argument(
+        "--prize-reward",
+        type=float,
+        default=0.0,
+        help="Milestone-advance reward per prize card taken (0=off, max 1/6)",
+    )
     add_training_args(p)
     a = p.parse_args()
     if a.cycles < 1:
@@ -112,8 +118,10 @@ def main() -> None:
             audit_threads=a.audit_threads,
             opponent_weights=roster.get("weights"),
             opponent_models=roster.get("models"),
+            opponent_agents=roster.get("agents"),
             scratch=scratch,
             audit_decisions=a.audit_decisions,
+            prize_reward=a.prize_reward,
         )
         timings["collect"] = time.monotonic() - stage
         print(f"PPO cycle {cycle_number}/{a.cycles}: training start", flush=True)
