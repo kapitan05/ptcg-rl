@@ -39,3 +39,30 @@ below 0), and it is reported with its interval.
 
 **Expectation.** A small gain or none. The control was trained earlier, and its results were known
 when these rules were written.
+
+## Result at cycle 30 (2026-12-30)
+
+**No detectable difference: +0.9 pp, 95% interval [-0.0, +1.8]** (3 seeds). The interval touches 0, so
+condition 1 is not met. Condition 2 is met (no opponent's interval is below 0 in any seed) and so is
+condition 3 (every PPO health check passed).
+
+| Seed | With memory | Control | Difference (deal-level interval) |
+|---|---|---|---|
+| 0 | 70.2% | 69.1% | +1.1 [+0.3, +1.9] |
+| 1 | 70.1% | 69.3% | +0.9 [+0.1, +1.6] |
+| 2 | 72.0% | 71.3% | +0.7 [+0.0, +1.3] |
+
+Exploratory: the largest differences are against the Dragapult deck (rule bot +2.6, +3.8, +1.5;
+held-out GBDT +1.6, +3.0, +0.7).
+
+The arena was rebuilt to add the new agent, so the control's evaluation was replayed with the new
+build (`control_eval.sh` does this for later checkpoints). The control was not retrained.
+
+## Follow-up to 100 cycles (written before it runs)
+
+- Cycles 31-60: `K/12` against the existing `b0_ppo_control_30_cont`.
+- Cycles 61-100: `K/13` against `b0_ppo_control_100`, which also has to be trained.
+- Going to 60 was planned before cycle 30 was seen. **Going to 100 was decided after seeing it**, so
+  cycles 60 and 100 are follow-up results and do not replace cycle 30.
+- Both are reported with the same comparison and the same three conditions, whatever they show.
+- Each continuation reuses the training deal seeds from its first cycle, equally in both arms.
