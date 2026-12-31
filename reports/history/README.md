@@ -89,3 +89,22 @@ result are unaffected (every check passed there under the old limits).
 - Control, seed 1, cycle 68: the recomputed log-probability differed by 2.08e-5 against a limit of
   2e-5. The health limit is now 1e-4; the per-decision check during collection (2e-5 absolute plus
   2e-5 relative) is unchanged, and this cycle had passed it. The cycle is kept and only re-graded.
+
+## Follow-up result at cycle 60 (2026-12-31)
+
+**No detectable difference: +0.6 pp, 95% interval [-1.4, +2.6]** (3 seeds; mean win rate 73.8% with
+memory, 73.2% control). Condition 1 is not met. Condition 2 is not met either: seed 2 is worse against
+`lucario_rule` (-3.1 [-5.3, -0.9]; the other seeds +0.5 and +0.2). No unresolved health failure; see
+the relaxed checks above.
+
+| Seed | With memory | Control | Difference (deal-level interval) |
+|---|---|---|---|
+| 0 | 74.0% | 72.4% | +1.5 [+0.8, +2.2] |
+| 1 | 73.4% | 73.2% | +0.2 [-0.6, +0.9] |
+| 2 | 73.9% | 73.8% | +0.1 [-0.6, +0.8] |
+
+Learning curve: cycle 40 +1.2 [+0.0, +2.3], cycle 50 +0.9 [-0.4, +2.3]. The cycle 40 interval is just
+above 0, but it is one of eight checkpoints looked at and does not count as a success.
+
+Exploratory: the largest mean difference is again against the held-out Dragapult GBDT (+2.5: +5.2, -0.3,
++2.6), but seed 1 does not show it.

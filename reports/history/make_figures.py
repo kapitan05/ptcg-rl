@@ -186,6 +186,7 @@ def main() -> None:
     """Draw every figure whose data is available."""
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--curves", type=Path, default=HERE / "curves.csv")
+    p.add_argument("--max-cycle", type=int, default=60, help="Last cycle all seeds have finished")
     p.add_argument("--out", type=Path, default=HERE / "figures")
     a = p.parse_args()
     plt.rcParams.update(STYLE)
@@ -193,7 +194,8 @@ def main() -> None:
         final_figures(list(csv.DictReader(f)), 30, a.out)
     if a.curves.exists():
         with a.curves.open() as f:
-            curve_figures(list(csv.DictReader(f)), a.out)
+            rows = [r for r in csv.DictReader(f) if int(r["cycle"]) <= a.max_cycle]
+        curve_figures(rows, a.out)
     else:
         print(f"No {a.curves}: trajectories skipped")
 
