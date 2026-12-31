@@ -18,6 +18,8 @@ if TYPE_CHECKING:
 
     from numpy.typing import NDArray
 
+    from agents.mega_lucario.transformer.history import History
+
 # Exact scalar erf, vectorized (n_tokens × 256 values per layer: cheap at this size).
 _erf = np.frompyfunc(math.erf, 1, 1)
 
@@ -120,24 +122,32 @@ def export_npz(checkpoint: Path, output: Path) -> None:
     """Write a checkpoint's validated state_dict as float32 `.npz` (needs torch; build time)."""
     from agents.mega_lucario.gbdt.features import DECK_COUNTS
     from agents.mega_lucario.transformer.checkpoint import load_checkpoint
-    from agents.mega_lucario.transformer.features import CONTRACT_ID, NAMES
+    from agents.mega_lucario.transformer.features import NAMES
+    from agents.mega_lucario.transformer.formats import checkpoint_contract
 
-    model, _ = load_checkpoint(checkpoint, CONTRACT_ID, DECK_COUNTS, NAMES)
+    model, _ = load_checkpoint(checkpoint, checkpoint_contract(checkpoint), DECK_COUNTS, NAMES)
     state = {k: v.detach().cpu().numpy().astype(np.float32) for k, v in model.state_dict().items()}
     np.savez_compressed(output, **state)  # type: ignore[arg-type]
 
 
 def decide(
-    model: NumpyTransformer, obs: dict[str, Any], table: dict[int, dict[str, Any]]
+    model: NumpyTransformer,
+    obs: dict[str, Any],
+    table: dict[int, dict[str, Any]],
+    history: History | None = None,
 ) -> list[int]:
     """Greedy sequential selection, the same loop as C++ `TransformerPolicy::decide`.
 
     Per step: remaining legal options (+ STOP once minCount is met); a unique option needs no
     evaluation; otherwise pick the first option within the score tie tolerance of the best.
+    `history` is this seat's game memory for a history model; it is updated here, once per decision.
     """
     from agents.mega_lucario.gbdt.features import options_for
     from agents.mega_lucario.transformer.contract import SCORE_TIE_TOLERANCE
     from agents.mega_lucario.transformer.features import token_indices, tokenize, with_prefix
+
+    if history is not None:
+        history.update(obs, table)  # also when the choice is forced, as in C++
 
     action: list[int] = []
     tokens: NDArray[np.float32] | None = None
@@ -149,7 +159,12 @@ def decide(
         chosen = 0
         if len(options) > 1:
             if tokens is None or hidden is None:
-                tokens = tokenize(obs, [], table)
+                if history is None:
+                    tokens = tokenize(obs, [], table)
+                else:
+                    from agents.mega_lucario.transformer import history_features
+
+                    tokens = history_features.tokenize(obs, [], table, history)
                 hidden = model.encode(tokens)
             logits, _ = model.head(hidden, with_prefix(tokens, obs, action))
             scores = logits[token_indices(obs, options)]

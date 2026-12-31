@@ -31,6 +31,12 @@ from cg.api import lib  # noqa: E402
 from agents.mega_lucario.transformer.numpy_model import NumpyTransformer, decide  # noqa: E402
 
 MODEL = NumpyTransformer.load(HOME / "model.npz")
+# The builder packages the game memory only with a model that was trained with it.
+HISTORY = None
+if (HOME / "agents/mega_lucario/transformer/history.py").is_file():
+    from agents.mega_lucario.transformer.history import History
+
+    HISTORY = History()
 DECK = [int(card) for card in (HOME / "deck.csv").read_text().split()]
 TABLE: dict[int, dict[str, Any]] = {}
 
@@ -38,7 +44,9 @@ TABLE: dict[int, dict[str, Any]] = {}
 def agent(obs_dict: dict[str, Any]) -> list[int]:
     """Return the deck at setup, else the Transformer's greedy selection."""
     if obs_dict.get("select") is None:
+        if HISTORY is not None:
+            HISTORY.reset()  # setup call: a new game starts
         return DECK
     if not TABLE:
         TABLE.update({c["cardId"]: c for c in json.loads(lib.AllCard().decode())})
-    return decide(MODEL, obs_dict, TABLE)
+    return decide(MODEL, obs_dict, TABLE, HISTORY)

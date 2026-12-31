@@ -22,13 +22,13 @@ import time
 
 import numpy as np
 
-from agents.mega_lucario.transformer.features import token_indices, tokenize, with_prefix
+from agents.mega_lucario.transformer.features import token_indices, with_prefix
+from agents.mega_lucario.transformer.formats import HISTORY_AGENT, PLAIN_AGENT, tokenize
+from agents.mega_lucario.transformer.history import History
 from agents.mega_lucario.transformer.numpy_model import NumpyTransformer, decide
 
-NAME = "mega_lucario_transformer"
 
-
-def replay_parity(model: NumpyTransformer, replays: list[Path]) -> dict[str, object]:
+def replay_parity(model: NumpyTransformer, replays: list[Path], agent: str) -> dict[str, object]:
     """Compare scores, actions and per-decision time against C++-logged replays."""
     max_error = 0.0
     queries = decisions = mismatches = 0
@@ -38,13 +38,15 @@ def replay_parity(model: NumpyTransformer, replays: list[Path]) -> dict[str, obj
         table = {
             c["cardId"]: c for c in json.loads((path.parent / "card_metadata.json").read_text())
         }
+        memories = (History(), History()) if agent == HISTORY_AGENT else (None, None)
         for line in path.open():
             record = json.loads(line)
-            if record.get("type") != "decision" or record.get("agent") != NAME:
+            if record.get("type") != "decision" or record.get("agent") != agent:
                 continue
             obs = record["observation"]
+            history = memories[record["seat"]]
             begin = time.perf_counter()
-            action = decide(model, obs, table)
+            action = decide(model, obs, table, history)
             times.append(time.perf_counter() - begin)
             decisions += 1
             mismatches += action != record["action"]
@@ -52,7 +54,7 @@ def replay_parity(model: NumpyTransformer, replays: list[Path]) -> dict[str, obj
             for q in record.get("transformer_queries", []):
                 if len(q["options"]) < 2:
                     continue
-                tokens = tokenize(obs, [], table) if tokens is None else tokens
+                tokens = tokenize(obs, [], table, history) if tokens is None else tokens
                 hidden = model.encode(tokens)
                 logits, _ = model.head(hidden, with_prefix(tokens, obs, q["prefix"]))
                 got = logits[token_indices(obs, q["options"])]
@@ -90,7 +92,8 @@ def main() -> None:
     sub = a.submission.resolve()
     model = NumpyTransformer.load(sub / "model.npz")
     replays = sorted(a.replay_dir.rglob("game-*.jsonl"))
-    parity = replay_parity(model, replays)
+    has_memory = (sub / "agents/mega_lucario/transformer/history.py").is_file()
+    parity = replay_parity(model, replays, HISTORY_AGENT if has_memory else PLAIN_AGENT)
     table = parity.pop("card_table")
 
     sys.path.insert(0, str(sub))

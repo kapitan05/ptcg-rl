@@ -58,6 +58,7 @@ TRANSFORMER_CODE = (
     "transformer/contract.py",
     "transformer/numpy_model.py",
 )
+HISTORY_CODE = ("transformer/history.py", "transformer/history_features.py")
 
 
 def mark_packages(root: Path) -> None:
@@ -75,6 +76,7 @@ def mark_packages(root: Path) -> None:
 
 def build_transformer(checkpoint: Path, output: Path, cg: Path) -> Path:
     """Package the Lucario Transformer: NumPy main.py, model.npz, feature code, deck, cg."""
+    from agents.mega_lucario.transformer.formats import HISTORY_AGENT, checkpoint_agent
     from agents.mega_lucario.transformer.numpy_model import export_npz
 
     source = ROOT / "src/agents/mega_lucario"
@@ -85,7 +87,8 @@ def build_transformer(checkpoint: Path, output: Path, cg: Path) -> Path:
     output.mkdir(parents=True)
     shutil.copy2(source / "transformer/submission_main.py", output / "main.py")
     export_npz(checkpoint, output / "model.npz")
-    for rel in TRANSFORMER_CODE:
+    history = HISTORY_CODE if checkpoint_agent(checkpoint) == HISTORY_AGENT else ()
+    for rel in (*TRANSFORMER_CODE, *history):
         target = output / "agents/mega_lucario" / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source / rel, target)
