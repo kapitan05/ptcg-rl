@@ -1,0 +1,53 @@
+{
+  "replays": 16,
+  "decisions": 967,
+  "action_mismatches": 0,
+  "passed": true,
+  "by_rival": {
+    "dragapult": {
+      "games": 4,
+      "detected": {
+        "dragapult": 4
+      },
+      "mean_first_turn": 1.5,
+      "max_first_turn": 2,
+      "routed_decisions": {
+        "default": 11,
+        "expert:dragapult": 253
+      }
+    },
+    "iono": {
+      "games": 4,
+      "detected": {
+        "iono": 4
+      },
+      "mean_first_turn": 2.0,
+      "max_first_turn": 2,
+      "routed_decisions": {
+        "default": 216
+      }
+    },
+    "mega_abomasnow": {
+      "games": 4,
+      "detected": {
+        "mega_abomasnow": 4
+      },
+      "mean_first_turn": 2.0,
+      "max_first_turn": 2,
+      "routed_decisions": {
+        "default": 229
+      }
+    },
+    "mega_lucario": {
+      "games": 4,
+      "detected": {
+        "mega_lucario": 4
+      },
+      "mean_first_turn": 2.0,
+      "max_first_turn": 2,
+      "routed_decisions": {
+        "default": 258
+      }
+    }
+  }
+}

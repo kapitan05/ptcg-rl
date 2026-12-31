@@ -1,0 +1,43 @@
+{
+  "replays": 6,
+  "decisions": 439,
+  "queries": 445,
+  "score_max_abs_error": 7.168724151407346e-06,
+  "action_mismatches": 0,
+  "decide_seconds": {
+    "p50": 0.005728736985474825,
+    "p99": 0.011569824831094597,
+    "max": 0.2446088750148192
+  },
+  "card_table_equal": true,
+  "cards_compared": 1431,
+  "cg_games": {
+    "mega_lucario": {
+      "wins": 8,
+      "losses": 2,
+      "draws": 0
+    },
+    "dragapult": {
+      "wins": 8,
+      "losses": 2,
+      "draws": 0
+    },
+    "iono": {
+      "wins": 9,
+      "losses": 1,
+      "draws": 0
+    },
+    "mega_abomasnow": {
+      "wins": 9,
+      "losses": 1,
+      "draws": 0
+    }
+  },
+  "cg_decision_seconds": {
+    "p50": 0.005864006991032511,
+    "p99": 0.011137217379873578,
+    "max": 0.01367752009537071
+  },
+  "tolerance": 2e-05,
+  "passed": true
+}

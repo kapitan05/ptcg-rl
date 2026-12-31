@@ -1,0 +1,39 @@
+{
+  "submission": "c10_expert_s0",
+  "archive_bytes": 9425212,
+  "router_parity_decisions": 948,
+  "router_action_mismatches": 0,
+  "router_parity_passed": true,
+  "cg_games": {
+    "mega_lucario": {
+      "wins": 9,
+      "losses": 1,
+      "draws": 0
+    },
+    "dragapult": {
+      "wins": 9,
+      "losses": 1,
+      "draws": 0
+    },
+    "iono": {
+      "wins": 10,
+      "losses": 0,
+      "draws": 0
+    },
+    "mega_abomasnow": {
+      "wins": 8,
+      "losses": 2,
+      "draws": 0
+    }
+  },
+  "cg_total_wins": 36,
+  "cg_total_losses": 4,
+  "cg_total_draws": 0,
+  "decide_seconds": {
+    "p50": 0.005617216927930713,
+    "p99": 0.010787099269218742,
+    "max": 0.08502517000306398,
+    "count": 1273
+  },
+  "passed": true
+}

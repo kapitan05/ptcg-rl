@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PTCG RL · Scaling, Opponent Diversity, Reward Shaping &amp; Matchup Routing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --bg: #f7f6f2; --paper: #ffffff; --ink: #1d2229; --muted: #5b6470; --line: #dedbd2;
+  --accent: #b4441f; --accent-soft: #fbeee7; --blue: #2459a8; --blue-soft: #e8eff9;
+  --good: #1f7a4a; --good-soft: #e8f5ee; --warn: #9a6400; --warn-soft: #fbf3df;
+  --bad: #b0302a; --bad-soft: #fbeaea; --code-bg: #f1efe8;
+  --display: "Fraunces", Georgia, "Times New Roman", serif;
+  --body: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #15171b; --paper: #1d2026; --ink: #e7e4dc; --muted: #a2a8b2; --line: #33373f;
+  --accent: #f08a62; --accent-soft: #3a241c; --blue: #86afe8; --blue-soft: #1e2a3b;
+  --good: #67c993; --good-soft: #1b3125; --warn: #e2b154; --warn-soft: #362c18;
+  --bad: #f08079; --bad-soft: #381e1d; --code-bg: #252830; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #15171b; --paper: #1d2026; --ink: #e7e4dc; --muted: #a2a8b2; --line: #33373f;
+  --accent: #f08a62; --accent-soft: #3a241c; --blue: #86afe8; --blue-soft: #1e2a3b;
+  --good: #67c993; --good-soft: #1b3125; --warn: #e2b154; --warn-soft: #362c18;
+  --bad: #f08079; --bad-soft: #381e1d; --code-bg: #252830; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16.5px/1.62 var(--body); }
+
+.shell {
+  display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 44px;
+  max-width: 1200px; margin: 0 auto; padding: 36px 24px 96px;
+}
+
+/* Sticky minimalist sidebar */
+nav.toc {
+  position: sticky; top: 24px; align-self: start;
+  max-height: calc(100vh - 48px); overflow-y: auto; font-size: 13.5px;
+}
+nav.toc .brand {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line);
+}
+nav.toc .k { font: 600 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.theme-btn {
+  font: 500 11px var(--mono); color: var(--muted); background: var(--paper);
+  border: 1px solid var(--line); border-radius: 4px; padding: 3px 8px; cursor: pointer;
+}
+.theme-btn:hover { color: var(--ink); border-color: var(--ink); }
+nav.toc ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; }
+nav.toc a {
+  color: var(--muted); text-decoration: none; display: block;
+  padding: 4px 8px; border-left: 2px solid transparent; transition: color .12s, border-color .12s;
+}
+nav.toc a:hover, nav.toc a.active { color: var(--ink); border-left-color: var(--accent); }
+nav.toc .meta {
+  margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line);
+  font: 400 11.5px/1.55 var(--mono); color: var(--muted);
+}
+
+main { min-width: 0; }
+.kicker { font: 600 11.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.18; font-weight: 700; text-wrap: balance; }
+h1 { font-size: clamp(1.95rem, 3.6vw, 2.7rem); margin: 0 0 12px; letter-spacing: -.01em; }
+h2 { font-size: 1.55rem; margin: 58px 0 14px; padding-top: 18px; border-top: 2px solid var(--ink); }
+h3 { font-size: 1.15rem; margin: 28px 0 8px; }
+h4 { font: 700 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 20px 0 6px; }
+p, li { max-width: 74ch; }
+.lede { font-size: 1.1rem; color: var(--muted); max-width: 68ch; margin: 0 0 24px; }
+a { color: var(--blue); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+code { font: .84em var(--mono); background: var(--code-bg); padding: 1px 5px; border-radius: 3px; }
+pre { font: 12.8px/1.55 var(--mono); background: var(--code-bg); padding: 14px 16px; overflow-x: auto; border-radius: 4px; border: 1px solid var(--line); }
+
+/* KPI strip */
+.kpis {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(152px, 1fr));
+  gap: 10px; margin: 20px 0 28px;
+}
+.kpi {
+  background: var(--paper); border: 1px solid var(--line); padding: 13px 14px;
+  border-top: 3px solid var(--ink);
+}
+.kpi.accent { border-top-color: var(--accent); }
+.kpi.good { border-top-color: var(--good); }
+.kpi.blue { border-top-color: var(--blue); }
+.kpi .v { font: 700 1.55rem/1.15 var(--display); font-variant-numeric: tabular-nums; }
+.kpi .l { font: 600 11px var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+.kpi .s { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+
+/* Tables */
+.tbl { overflow-x: auto; margin: 16px 0 20px; border: 1px solid var(--line); background: var(--paper); }
+table { border-collapse: collapse; width: 100%; font-size: 13.8px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: var(--bg); font: 600 12px var(--body); color: var(--muted); letter-spacing: .02em; }
+tr:last-child td { border-bottom: 0; }
+tr.hi td { background: var(--accent-soft); font-weight: 600; }
+tr.sub td { background: var(--bg); font-weight: 600; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Pills & callouts */
+.pill {
+  display: inline-block; font: 600 11px var(--mono); padding: 2px 7px;
+  border-radius: 999px; white-space: nowrap; letter-spacing: .02em;
+}
+.pill.good { color: var(--good); background: var(--good-soft); }
+.pill.bad { color: var(--bad); background: var(--bad-soft); }
+.pill.null { color: var(--muted); background: var(--code-bg); }
+.pill.accent { color: var(--accent); background: var(--accent-soft); }
+.pill.blue { color: var(--blue); background: var(--blue-soft); }
+
+.callout {
+  background: var(--paper); border: 1px solid var(--line); border-left: 3.5px solid var(--blue);
+  padding: 12px 16px; margin: 16px 0;
+}
+.callout.accent { border-left-color: var(--accent); background: var(--accent-soft); }
+.callout.good { border-left-color: var(--good); background: var(--good-soft); }
+.callout.warn { border-left-color: var(--warn); background: var(--warn-soft); }
+.callout .t { font: 600 11px var(--mono); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.callout p { margin: 4px 0; }
+
+.formula {
+  font: 13.5px/1.6 var(--mono); background: var(--paper); border: 1px dashed var(--line);
+  padding: 11px 15px; margin: 14px 0; overflow-x: auto;
+}
+
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; margin: 16px 0; }
+.card { background: var(--paper); border: 1px solid var(--line); padding: 14px 16px; }
+.card h4 { margin-top: 0; }
+
+/* Figures */
+figure { margin: 22px 0 26px; }
+figure a { display: block; }
+figure img { width: 100%; height: auto; border: 1px solid var(--line); background: #fff; display: block; }
+figcaption { font-size: 13.2px; color: var(--muted); margin-top: 7px; max-width: 78ch; }
+
+details { background: var(--paper); border: 1px solid var(--line); padding: 10px 14px; margin: 12px 0; }
+summary { cursor: pointer; font-weight: 600; font-size: 14.5px; }
+
+footer {
+  margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line);
+  font: 400 12.5px var(--mono); color: var(--muted);
+}
+
+@media (max-width: 880px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 20px 16px 64px; }
+  nav.toc { position: static; max-height: none; border: 1px solid var(--line); background: var(--paper); padding: 14px; margin-bottom: 24px; }
+}
+@media print {
+  body { background: #fff; color: #000; font-size: 11pt; }
+  nav.toc, .theme-btn { display: none; }
+  .shell { display: block; max-width: 100%; padding: 0; }
+  h2 { break-before: auto; page-break-after: avoid; }
+  figure, .tbl, .callout { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+
+<div class="shell">
+<nav class="toc" aria-label="Report navigation">
+  <div class="brand">
+    <span class="k">Maksim · RL Report</span>
+    <button class="theme-btn" id="themeBtn" type="button">Dark</button>
+  </div>
+  <ol>
+    <li><a href="#summary">1 · Executive verdict</a></li>
+    <li><a href="#protocol">2 · B0, CRN &amp; power</a></li>
+    <li><a href="#throughput">3 · PPO throughput (14×)</a></li>
+    <li><a href="#c07">4 · C/07 scaling (+100c)</a></li>
+    <li><a href="#c08">5 · C/08 opponent pool</a></li>
+    <li><a href="#c09">6 · C/09 prize shaping</a></li>
+    <li><a href="#c10">7 · C/10 expert &amp; router</a></li>
+    <li><a href="#observability">8 · Observability &amp; bugs</a></li>
+    <li><a href="#kaggle">9 · Kaggle submissions</a></li>
+    <li><a href="#conclusions">10 · Conclusions &amp; next</a></li>
+  </ol>
+  <div class="meta">
+    Repo: <code>ptcg-rl</code><br>
+    Deck: Mega Lucario ex<br>
+    Cluster: Eden <code>stud-1</code><br>
+    Games trained: 2.70M<br>
+    Eval games: &gt;600k<br>
+    Date: Dec 31, 2026
+  </div>
+</nav>
+
+<main>
+<div class="kicker">PTCG AI Battle (Playground) · Reinforcement Learning Final Report · Maksim Razantsau</div>
+<h1>Scaling, Opponent Diversity, Reward Shaping, and Matchup Routing in Pokémon TCG</h1>
+<p class="lede">An empirical, statistically gated investigation of what actually improves a 980k-parameter Pointer-Transformer trained with Proximal Policy Optimization (PPO) in a partially observable, 60-decision card game — built and executed end-to-end on the MINI PW Eden cluster.</p>
+
+<div class="kpis">
+  <div class="kpi accent">
+    <div class="v">76.5%</div>
+    <div class="l">Champion arena_v1</div>
+    <div class="s">Up from 62.3% B0 (+14.2 pp)</div>
+  </div>
+  <div class="kpi blue">
+    <div class="v">14×</div>
+    <div class="l">PPO throughput</div>
+    <div class="s">~32 min → 2.3 min / cycle</div>
+  </div>
+  <div class="kpi good">
+    <div class="v">540 / 540</div>
+    <div class="l">Health checks pass</div>
+    <div class="s">0 warns · 0 fails · 2.7M games</div>
+  </div>
+  <div class="kpi good">
+    <div class="v">0 / 3,056</div>
+    <div class="l">Router parity diff</div>
+    <div class="s">0.00% false-positive routes</div>
+  </div>
+  <div class="kpi accent">
+    <div class="v">36 – 4</div>
+    <div class="l">Kaggle cg gate</div>
+    <div class="s">90.0% · p50 5.6 ms · 9.4 MB</div>
+  </div>
+</div>
+
+<!-- ================================================================ 1 -->
+<h2 id="summary">1 · Executive Verdict</h2>
+<p>Starting from our frozen Sprint 3 baseline <strong>B0</strong> (18 PPO cycles, pooled <code>arena_v1</code> win rate <strong>62.29%</strong> across 8 fixed rivals), we executed five coupled engineering and RL research tracks on Eden CPU nodes (<code>stud-1</code>, 0 GPUs required), evaluating every claim with <strong>Common Random Numbers (CRN) paired differences</strong> over 2,000 games per opponent × 3 independent random seeds (48,000 paired games per checkpoint, conservative Student-<em>t</em> 95% CIs with <code>df = 2</code>).</p>
+
+<div class="tbl"><table>
+<thead>
+<tr>
+  <th>Track</th><th>Experiment (Config Hash)</th><th>Matched Control</th>
+  <th class="n">Paired Δ (95% Student-<em>t</em> CI)</th>
+  <th class="n">Per-seed Δ (s0 / s1 / s2)</th>
+  <th>Verdict</th><th>Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><strong>#1</strong> Baseline</td>
+  <td>B0 + <code>arena_v1</code> + power analysis</td>
+  <td>Rule bot (538.9 LB)</td>
+  <td class="n">62.29% pooled baseline</td>
+  <td class="n">63.8 / 60.1 / 62.9%</td>
+  <td><span class="pill blue">frozen ref</span></td>
+  <td>Reference locked</td>
+</tr>
+<tr>
+  <td><strong>#2</strong> Systems</td>
+  <td><code>ptcg-ppo-bin-v1</code> binary rollouts</td>
+  <td>JSONL on NFS</td>
+  <td class="n"><strong>137 s</strong> vs ~1,920 s/cyc</td>
+  <td class="n">0 GB vs 43 GB/cyc</td>
+  <td><span class="pill good">14× faster</span></td>
+  <td>Shipped to <code>main</code></td>
+</tr>
+<tr>
+  <td><strong>#2→3</strong> Control</td>
+  <td><strong>C/07</strong> Plain PPO +100c (<code>c84fc94d</code>)</td>
+  <td>B0 PPO (18c)</td>
+  <td class="n"><strong>+13.04 pp</strong> [+9.07, +17.00]</td>
+  <td class="n">+11.3 / +14.4 / +13.5</td>
+  <td><span class="pill good">better</span></td>
+  <td>New generalist champ (75.3%)</td>
+</tr>
+<tr>
+  <td><strong>#3</strong> Population</td>
+  <td><strong>C/08</strong> +Dragapult &amp; Iono GBDT (<code>b58b1792</code>)</td>
+  <td>C/07 c30</td>
+  <td class="n"><strong>+1.08 pp</strong> [+0.02, +2.14]</td>
+  <td class="n">+0.65 / +1.50 / +1.08</td>
+  <td><span class="pill good">better</span></td>
+  <td>Promote to 100c (<strong>C/08b</strong>)</td>
+</tr>
+<tr>
+  <td><strong>#4</strong> Shaping</td>
+  <td><strong>C/09</strong> Prize shaping +0.05 (<code>67574157</code>)</td>
+  <td>C/07 c30</td>
+  <td class="n">-0.01 pp [-4.71, +4.70]</td>
+  <td class="n">+0.80 / -2.17 / +1.35</td>
+  <td><span class="pill null">null</span></td>
+  <td>Do <strong>not</strong> ship to default PPO</td>
+</tr>
+<tr>
+  <td><strong>#5a</strong> Specialist</td>
+  <td><strong>C/10</strong> Dragapult expert standalone (<code>4b954ba0</code>)</td>
+  <td>C/07 c100</td>
+  <td class="n">+4.82 Drag / <strong>-2.36 non-Drag</strong></td>
+  <td class="n">pooled -0.57 pp</td>
+  <td><span class="pill bad">forgetting</span></td>
+  <td>Never deploy standalone</td>
+</tr>
+<tr class="hi">
+  <td><strong>#5b</strong> Router</td>
+  <td><strong>C/10</strong> <code>mega_lucario_expert</code> router</td>
+  <td>C/07 c100</td>
+  <td class="n"><strong>+1.19 pp</strong> [+0.14, +2.25]</td>
+  <td class="n">+1.66 / +0.83 / +1.09</td>
+  <td><span class="pill accent">champion</span></td>
+  <td><strong>Shipped (76.52% · 90% cg)</strong></td>
+</tr>
+</tbody>
+</table></div>
+
+<figure>
+  <a href="img/paired_effects.png" target="_blank" rel="noopener"><img src="img/paired_effects.png" alt="Paired CRN treatment effects across C/07 through C/10 with Student-t 95% CIs"></a>
+  <figcaption><strong>Figure 1 · Paired CRN forest plot.</strong> Every claim is tested on identical card deals against its matched-budget control (2,000 games/pair × 3 seeds). Solid dots show the 3-seed mean; bars show Student-<em>t</em> 95% CIs (<code>df=2</code>); hollow circles show individual seeds. Green/terracotta = statistically better, crimson = catastrophic forgetting, grey = no detectable difference.</figcaption>
+</figure>
+
+<!-- ================================================================ 2 -->
+<h2 id="protocol">2 · Baseline B0, CRN Pairing &amp; Power Analysis (Maksim #1)</h2>
+<p>Before running any RL experiment, we froze every pipeline stage into <strong>Baseline B0</strong> (<code>baselines/b0/manifest.json</code>, 22 SHA-256 verified artifacts: 1,600 rule-bot replays → GBDT teacher → 5,000-game distilled Transformer → 18-cycle PPO checkpoint for seeds 0, 1, 2) and designed the fixed tournament <code>arena_v1</code>.</p>
+
+<div class="grid2">
+  <div class="card">
+    <h4>Why 200 unpaired games failed earlier</h4>
+    <p>In Sprint 3 (<code>C/06</code>), 200 games/pair had a binomial standard error of ±3.5 pp and was dominated by deal luck. Switching to <strong>2,000 games/pair</strong> (1,000 deals × 2 seat swaps) with <strong>Common Random Numbers (CRN)</strong> evaluates both candidate and baseline on the <em>exact same card deals</em> against 8 fixed opponents: 4 rule bots (<code>lucario</code>, <code>dragapult</code>, <code>iono</code>, <code>abomasnow</code>), <code>b0_gbdt</code>, and 3 held-out deck GBDTs.</p>
+  </div>
+  <div class="card">
+    <h4>Variance decomposition: deals vs. seeds</h4>
+    <p>On a single seed, paired CRN shrinks pooled standard error across 16,000 games (8 × 2,000) to <strong>0.35–0.41 pp</strong> (a ~15% reduction vs. unpaired SE because deal difficulty correlates positively between candidate and baseline). Across 3 seeds, however, <strong>training seed variance</strong> (<code>sd = 1.6–1.9 pp</code> in C/07 and C/09; <code>0.43 pp</code> in C/08 and C/10 router) dominates deal noise. Using Student-<em>t</em> with <code>df = 2</code> (<code>t = 4.303</code>) guards against false positives from lucky single seeds.</p>
+  </div>
+</div>
+
+<div class="tbl"><table>
+<thead>
+<tr><th>Evaluation Budget (per pair × 8 opp)</th><th class="n">Total games / seed</th><th class="n">Within-seed paired SE</th><th class="n">MDE (1 seed, 80% power)</th><th class="n">3-seed Student-<em>t</em> CI half-width (typical sd=1.0 pp)</th></tr>
+</thead>
+<tbody>
+<tr><td>200 games (old smoke eval)</td><td class="n">1,600</td><td class="n">~1.25 pp</td><td class="n">~3.5 pp</td><td class="n">±2.5 pp + deal noise</td></tr>
+<tr><td>1,000 games</td><td class="n">8,000</td><td class="n">~0.55 pp</td><td class="n">~1.5 pp</td><td class="n">±2.5 pp</td></tr>
+<tr class="hi"><td><strong>2,000 games (<code>arena_v1</code> standard)</strong></td><td class="n"><strong>16,000</strong></td><td class="n"><strong>~0.38 pp</strong></td><td class="n"><strong>~1.05 pp</strong></td><td class="n"><strong>±1.0–2.5 pp (seed-limited)</strong></td></tr>
+</tbody>
+</table></div>
+
+<!-- ================================================================ 3 -->
+<h2 id="throughput">3 · PPO Throughput Engineering: 14× Faster Cycles (Maksim #2)</h2>
+<p>In Sprint 3, a single 5,000-game PPO cycle took <strong>~32 minutes</strong> on Eden and wrote <strong>43 GB of uncompressed JSONL replays</strong> onto the shared cluster filesystem (NFS). Running 100 cycles × 3 seeds would have required ~160 wall-clock hours and 13 TB of shared-disk traffic — completely blocking systematic RL experimentation.</p>
+
+<h3>Root cause &amp; architectural fix</h3>
+<ol>
+  <li><strong>Eliminated JSONL serialization via <code>ptcg-ppo-bin-v1</code></strong> (<code>src/agents/cpp/rollout_bin.h</code> &amp; <code>ppo/binrollout.py</code>): C++ workers write compact binary decision records (<code>int32</code> lengths, <code>float32</code> global/card/action features, legal-action logits, value estimate, chosen index, terminal outcome) directly to local scratch or fast ephemeral cycle buffers, then delete rollouts after training.</li>
+  <li><strong>Selective decision gather (85% less tensor copying):</strong> One 5,000-game cycle yields ~390k decisions, while 128 PPO updates × batch 1,024 consume ~65k–131k decisions. We compute exact GAE across all 390k decisions in NumPy in <strong>0.08 s</strong>, then materialize PyTorch feature tensors <em>only</em> for the sampled training + holdout indices in <strong>2.22 s</strong>.</li>
+  <li><strong>Zero-GPU CPU execution on idle <code>stud-1</code>:</strong> With I/O eliminated, 16 CPU cores run C++ rollouts in ~58 s and PyTorch updates in ~72 s — allowing 3 seeds of 100 cycles to run in parallel on idle CPU nodes without ever waiting in the congested RTX 6000 GPU queue.</li>
+</ol>
+
+<div class="tbl"><table>
+<thead>
+<tr><th>Pipeline Stage (5,000 games · 128 updates)</th><th class="n">Legacy JSONL (NFS)</th><th class="n">Binary v1 (C/07, 16 CPU)</th><th class="n">Speedup / Impact</th></tr>
+</thead>
+<tbody>
+<tr><td>C++ rollout collection + disk write</td><td class="n">~21.0 min (43 GB)</td><td class="n"><strong>~0.97 min (58 s)</strong></td><td class="n"><strong>~22×</strong> · 0 GB retained</td></tr>
+<tr><td>Rollout load + GAE + tensor gather</td><td class="n">~7.7 min</td><td class="n"><strong>0.04 min (2.41 s)</strong></td><td class="n"><strong>~190×</strong> (load 0.11s, GAE 0.08s, gather 2.22s)</td></tr>
+<tr><td>PyTorch PPO updates (128 steps)</td><td class="n">~2.0 min</td><td class="n"><strong>1.21 min (72.7 s)</strong></td><td class="n">CPU-only (0 GPU wait)</td></tr>
+<tr><td>Held-out KL + C++ export + canary + health</td><td class="n">~1.3 min</td><td class="n"><strong>0.07 min (4.0 s)</strong></td><td class="n">Held-out KL 1.34 s</td></tr>
+<tr class="hi"><td><strong>Total wall-clock per PPO cycle</strong></td><td class="n"><strong>~32.0 min</strong></td><td class="n"><strong>2.28 min (137.1 s)</strong></td><td class="n"><strong>~14.0× faster</strong></td></tr>
+</tbody>
+</table></div>
+
+<p><strong>Parity contract:</strong> <code>test_binrollout.py</code> (enforced in CI on every PR) verifies byte-level identity between the legacy JSONL loader and <code>ptcg-ppo-bin-v1</code> across features, masks, log-probs, values, GAE advantages, and returns to <code>1e-6</code>.</p>
+
+<!-- ================================================================ 4 -->
+<h2 id="c07">4 · C/07: Long-Horizon Plain PPO Scaling (+100 Cycles, 1.5M Games)</h2>
+<p><strong>Question:</strong> Once throughput is no longer the bottleneck, how much stronger does plain PPO become over +100 cycles (500,000 extra rollout games per seed; 1.5M games across 3 seeds), and where does the curve flatten?</p>
+<p><strong>Setup:</strong> Starting from B0 PPO (cycle 18), <code>configs/exp/C/07_ppo_control_100.yaml</code> (hash <code>c84fc94d</code>) runs 100 plain-PPO cycles against the default 6-opponent pool (<code>self</code>, 4 rule bots, <code>b0_gbdt</code>) with <code>kl_target = 0.004</code>, <code>kl_early_stop = 2.0</code>, evaluating checkpoints at cycles <code>+15</code>, <code>+30</code>, <code>+60</code>, <code>+80</code>, and <code>+100</code> on shared <code>arena_v1</code> deals.</p>
+
+<figure>
+  <a href="img/scaling_curve.png" target="_blank" rel="noopener"><img src="img/scaling_curve.png" alt="Scaling curve from B0 to C/07 +100 cycles and C/10 router across all 8 opponents"></a>
+  <figcaption><strong>Figure 2 · Long-horizon PPO scaling.</strong> <em>Left:</em> pooled 8-opponent <code>arena_v1</code> win rate rises monotonically from 62.3% (B0) to 75.3% (+100c) and 76.5% with the C/10 Dragapult router, with tight cross-seed agreement. <em>Right:</em> all 8 individual rivals — including all three held-out GBDTs never seen during training — climb steadily across the full 100-cycle horizon.</figcaption>
+</figure>
+
+<div class="tbl"><table>
+<thead>
+<tr>
+  <th>Checkpoint (Cum. Cycles)</th><th class="n">Pooled 8-opp WR</th>
+  <th class="n">Seed 0 Δ</th><th class="n">Seed 1 Δ</th><th class="n">Seed 2 Δ</th>
+  <th class="n">Paired Δ vs. B0 (95% CI)</th><th class="n">H2H vs. B0</th>
+</tr>
+</thead>
+<tbody>
+<tr><td>B0 PPO (18c)</td><td class="n">62.29%</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">baseline</td><td class="n">50.00%</td></tr>
+<tr><td>C/07 +15c (33c)</td><td class="n">67.81%</td><td class="n">+3.80 pp</td><td class="n">+7.65 pp</td><td class="n">+5.09 pp</td><td class="n"><strong>+5.51 pp</strong> [+0.65, +10.38]</td><td class="n">57.87%</td></tr>
+<tr><td>C/07 +30c (48c)</td><td class="n">70.29%</td><td class="n">+6.41 pp</td><td class="n">+9.67 pp</td><td class="n">+7.91 pp</td><td class="n"><strong>+8.00 pp</strong> [+3.95, +12.04]</td><td class="n">61.59%</td></tr>
+<tr><td>C/07 +60c (78c)</td><td class="n">72.71%</td><td class="n">+7.68 pp</td><td class="n">+12.15 pp</td><td class="n">+11.42 pp</td><td class="n"><strong>+10.42 pp</strong> [+4.47, +16.37]</td><td class="n">66.15%</td></tr>
+<tr><td>C/07 +80c (98c)</td><td class="n">73.76%</td><td class="n">+9.42 pp</td><td class="n">+12.98 pp</td><td class="n">+11.99 pp</td><td class="n"><strong>+11.46 pp</strong> [+6.89, +16.03]</td><td class="n">67.59%</td></tr>
+<tr class="hi"><td><strong>C/07 +100c (118c)</strong></td><td class="n"><strong>75.33%</strong></td><td class="n"><strong>+11.26 pp</strong></td><td class="n"><strong>+14.36 pp</strong></td><td class="n"><strong>+13.49 pp</strong></td><td class="n"><strong>+13.04 pp</strong> [+9.07, +17.00]</td><td class="n"><strong>68.61%</strong></td></tr>
+</tbody>
+</table></div>
+
+<div class="callout good">
+  <div class="t">Key Finding · Compute Scaling Still Has Headroom</div>
+  <p>The largest gains came from previously difficult matchups: <strong>Dragapult rule (+16.8 pp, 53.3% → 70.1%)</strong>, <strong>held-out Dragapult GBDT (+17.0 pp, 64.6% → 81.6%)</strong>, <strong>Lucario mirror (+17.2 pp, 56.2% → 73.4%)</strong>, and <strong>B0 GBDT (+16.6 pp, 60.7% → 77.3%)</strong>. Even between cycle 80 and cycle 100, C/07 gained another <strong>+1.57 pp</strong> with 300/300 health passes and critic explained variance climbing smoothly from <code>0.41 → 0.46</code>. Abomasnow (<code>61.5%</code> rule / <code>64.6%</code> GBDT) remains the single toughest opponent deck.</p>
+</div>
+
+<!-- ================================================================ 5 -->
+<h2 id="c08">5 · C/08: Other-Deck Learned Opponents (Maksim #3)</h2>
+<p><strong>Hypothesis:</strong> Deterministic rule bots play narrow, repetitive lines. Widening the PPO training pool with two learned GBDTs of other decks (<code>dragapult_gbdt</code>, <code>iono_gbdt</code>, equal weight 1.0 → 8-agent pool, config <code>b58b1792</code>) should produce stronger tactical play at an identical 30-cycle budget (150k games/seed), while keeping <code>heldout_abomasnow_gbdt</code> <strong>strictly held out</strong> as a true out-of-distribution generalization test.</p>
+
+<div class="tbl"><table>
+<thead>
+<tr>
+  <th>Evaluation Subset (paired vs. C/07 c30)</th>
+  <th class="n">C/07 c30</th><th class="n">C/08 c30</th>
+  <th class="n">Seed 0 Δ</th><th class="n">Seed 1 Δ</th><th class="n">Seed 2 Δ</th>
+  <th class="n">Paired Δ (95% CI)</th><th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr class="hi">
+  <td><strong>Full 8 <code>arena_v1</code> (c30)</strong></td>
+  <td class="n">70.29%</td><td class="n"><strong>71.37%</strong></td>
+  <td class="n">+0.65 pp</td><td class="n">+1.50 pp</td><td class="n">+1.08 pp</td>
+  <td class="n"><strong>+1.08 pp</strong> [+0.02, +2.14]</td><td><span class="pill good">better</span></td>
+</tr>
+<tr>
+  <td>Added 2 GBDTs (<code>dragapult</code>, <code>iono</code>)</td>
+  <td class="n">79.64%</td><td class="n"><strong>81.71%</strong></td>
+  <td class="n">+2.19 pp</td><td class="n">+1.83 pp</td><td class="n">+2.19 pp</td>
+  <td class="n"><strong>+2.07 pp</strong> [+0.39, +3.74]</td><td><span class="pill good">better</span></td>
+</tr>
+<tr>
+  <td>Shared 5 (4 rule bots + <code>b0_gbdt</code>)</td>
+  <td class="n">68.56%</td><td class="n">69.15%</td>
+  <td class="n">+0.46 pp</td><td class="n">+0.67 pp</td><td class="n">+0.67 pp</td>
+  <td class="n">+0.60 pp [-0.62, +1.81]</td><td><span class="pill null">null</span></td>
+</tr>
+<tr>
+  <td><strong>Strictly held-out</strong> (<code>abomasnow_gbdt</code>)</td>
+  <td class="n">60.25%</td><td class="n">61.75%</td>
+  <td class="n">-1.47 pp</td><td class="n">+5.03 pp</td><td class="n">+0.95 pp</td>
+  <td class="n">+1.50 pp [-6.66, +9.66]</td><td><span class="pill null">null (high var)</span></td>
+</tr>
+<tr>
+  <td>Early check: full 8 at c15 (<code>c14</code>)</td>
+  <td class="n">67.81%</td><td class="n">68.60%</td>
+  <td class="n">+0.86 pp</td><td class="n">-0.00 pp</td><td class="n">+1.51 pp</td>
+  <td class="n">+0.79 pp [-1.10, +2.68]</td><td><span class="pill null">growing</span></td>
+</tr>
+</tbody>
+</table></div>
+
+<details>
+  <summary>Per-opponent breakdown at cycle 30 (revealing cross-agent Dragapult transfer)</summary>
+  <div class="tbl" style="margin-top:10px"><table>
+  <thead><tr><th>Opponent</th><th>Role in C/08</th><th class="n">C/07 c30</th><th class="n">C/08 c30</th><th class="n">Mean Δ</th><th class="n">s0 / s1 / s2</th></tr></thead>
+  <tbody>
+  <tr><td><code>heldout_dragapult_gbdt</code></td><td>added to train</td><td class="n">73.62%</td><td class="n"><strong>77.35%</strong></td><td class="n"><strong>+3.73 pp</strong></td><td class="n">+3.80 / +4.10 / +3.30</td></tr>
+  <tr class="hi"><td><code>dragapult_rule</code></td><td>shared (<em>lower</em> weight: 1/8 vs 1/6)</td><td class="n">62.35%</td><td class="n"><strong>65.41%</strong></td><td class="n"><strong>+3.06 pp</strong></td><td class="n">+2.13 / +3.93 / +3.12</td></tr>
+  <tr><td><code>heldout_abomasnow_gbdt</code></td><td><strong>strictly held-out</strong></td><td class="n">60.25%</td><td class="n">61.75%</td><td class="n">+1.50 pp</td><td class="n">-1.47 / +5.03 / +0.95</td></tr>
+  <tr><td><code>abomasnow_rule</code></td><td>shared</td><td class="n">57.25%</td><td class="n">58.36%</td><td class="n">+1.11 pp</td><td class="n">-1.10 / +4.00 / +0.43</td></tr>
+  <tr><td><code>heldout_iono_gbdt</code></td><td>added to train</td><td class="n">85.66%</td><td class="n">86.06%</td><td class="n">+0.40 pp</td><td class="n">+0.57 / -0.45 / +1.07</td></tr>
+  <tr><td><code>iono_rule</code></td><td>shared</td><td class="n">83.25%</td><td class="n">83.37%</td><td class="n">+0.13 pp</td><td class="n">+0.53 / -1.40 / +1.25</td></tr>
+  <tr><td><code>lucario_rule</code></td><td>shared</td><td class="n">67.49%</td><td class="n">66.86%</td><td class="n">-0.63 pp</td><td class="n">+0.97 / -3.52 / +0.65</td></tr>
+  <tr><td><code>b0_gbdt</code></td><td>shared</td><td class="n">72.45%</td><td class="n">71.77%</td><td class="n">-0.68 pp</td><td class="n">-0.25 / +0.32 / -2.13</td></tr>
+  </tbody>
+  </table></div>
+</details>
+
+<div class="callout">
+  <div class="t">RL Takeaway · Genuine Cross-Agent Transfer</div>
+  <p>The clearest scientific signal in C/08 is on <strong><code>dragapult_rule</code> (+3.06 pp across all 3 seeds: +2.1, +3.9, +3.1 pp)</strong>. In C/08, the learner played <em>fewer</em> games against <code>dragapult_rule</code> than in C/07 (1/8 vs. 1/6 of rollouts), yet beat it by 3.1 pp more — because playing against <code>dragapult_gbdt</code> exposed realistic Dragapult ex damage-spread lines that transferred directly to beating a different agent piloting the same deck. Because the pooled gain grew from <code>+0.79 pp</code> (c15) to <code>+1.08 pp</code> (c30) at zero compute cost, we promote this recipe to 100 cycles (<strong>C/08b</strong>).</p>
+</div>
+
+<!-- ================================================================ 6 -->
+<h2 id="c09">6 · C/09: Light Prize Reward Shaping (Maksim #4)</h2>
+<p><strong>Hypothesis:</strong> In a ~60-decision card game with terminal <code>±1</code> reward, giving a small dense bonus (<code>c = +0.05</code> per prize card taken) might improve credit assignment on knockout decisions and accelerate early PPO learning (cycles 15 and 30).</p>
+
+<h3>Milestone-advance formulation (respecting the 51-bin critic)</h3>
+<p>Our Transformer's value head is a 51-bin categorical distribution with fixed support <code>[-1, +1]</code>, warm-started from B0. Adding naive <code>+0.05</code> per prize on top of a <code>+1</code> win would push returns to <code>+1.30</code>, saturating the top bin and distorting value targets. Instead, <code>binrollout.shape_episode_rewards</code> extracts exact <code>my_prizes = round(expm1(x[0, 12]))</code> from Global token column 12 (zero C++ binary change) and tracks the running minimum remaining prizes <code>b_t</code> after setup:</p>
+<div class="formula">
+  r_t     = c · max(0, b_t − p_{t+1})             for t &lt; T−1  (c = 0.05; 1 prize = +0.05, ex KO = +0.10, Mega KO = +0.15)<br>
+  r_{T−1} = 1.0 − Σ_{k&lt;T−1} r_k   (if win)   ⇒  G_0 = +1.00 always (fast bench-out wins are never penalized)<br>
+  r_{T−1} = −1.0                   (if loss)  ⇒  G_0 ∈ [−1.00, −0.70]  (partial prize progress credited)<br>
+  r_{T−1} =  0.0                   (if draw)  ⇒  G_0 ∈ [ 0.00, +0.30]  ⇒  strictly bounded G_t ∈ [−1, +1]
+</div>
+
+<div class="tbl"><table>
+<thead>
+<tr><th>Checkpoint (vs. C/07)</th><th class="n">C/07 WR</th><th class="n">C/09 WR</th><th class="n">s0 / s1 / s2 Δ</th><th class="n">Paired Δ (95% CI)</th><th class="n">Critic EV (C/09 vs C/07)</th><th>Verdict</th></tr>
+</thead>
+<tbody>
+<tr><td>c15 (<code>c14</code>)</td><td class="n">67.81%</td><td class="n">67.64%</td><td class="n">+0.76 / -2.08 / +0.80</td><td class="n">-0.17 pp [-4.28, +3.93]</td><td class="n">0.415 vs 0.436</td><td><span class="pill null">no diff</span></td></tr>
+<tr class="sub"><td>c30 (<code>c29</code>)</td><td class="n">70.29%</td><td class="n">70.28%</td><td class="n">+0.80 / -2.17 / +1.35</td><td class="n"><strong>-0.01 pp [-4.71, +4.70]</strong></td><td class="n"><strong>0.423 vs 0.449</strong></td><td><span class="pill null">null result</span></td></tr>
+</tbody>
+</table></div>
+
+<p><strong>Telemetry confirmed clean execution (zero reward hacking):</strong> <code>mean_prizes_taken_win = 3.49–3.58</code>, <code>mean_prizes_taken_loss = 2.24–2.29</code>, <code>nonzero_intermediate_fraction = 2.71–2.88%</code>, and 90/90 health passes.</p>
+
+<div class="callout warn">
+  <div class="t">Why Prize Shaping Produced a Clean Null — Two RL Mechanisms</div>
+  <p><strong>1. Warm-start critic target shift:</strong> B0's critic begins calibrated to pure <code>±1</code> returns. Changing the return distribution immediately dropped cycle-0 explained variance (<code>0.373–0.412</code> vs. C/07's <code>0.410–0.442</code>), and EV lagged C/07 throughout all 30 cycles (Figure 4B).</p>
+  <p><strong>2. Redundancy above 62% win rate &amp; objective mismatch:</strong> Dense reward helps most when starting from a weak policy that rarely wins. Above 62% WR, terminal <code>±1</code> + GAE (<code>λ = 0.99</code>) already assigns credit cleanly without biasing toward early prizes over bench-out or comeback lines. <em>Exploratory nuance:</em> on Abomasnow (the only slow prize-trading grind), C/09 actually improved all 3 seeds (<code>+2.23 pp</code> rule, <code>+2.72 pp</code> GBDT), offset by seed-1 regressions on Lucario/Iono (<code>-7.2 / -5.8 pp</code>). Recommendation: keep PPO terminal-only and instead test Gleb's <strong>G4 auxiliary prize-prediction heads</strong> (critic representation loss without distorting the RL objective).</p>
+</div>
+
+<!-- ================================================================ 7 -->
+<h2 id="c10">7 · C/10: Matchup Specialization, Catastrophic Forgetting &amp; Turn-1 Routing (Maksim #5)</h2>
+<p><strong>Hypothesis:</strong> A single 980k-parameter generalist must trade off capacity across four structurally different opponent decks. Fine-tuning a dedicated copy of the C/07 100-cycle champion exclusively against Dragapult (<code>dragapult</code> rule + <code>dragapult_gbdt</code>, 20 cycles, config <code>4b954ba0</code>) should win more Dragapult games, while wrapping generalist + specialist inside a legal public-zone router (<code>mega_lucario_expert</code>) eliminates catastrophic forgetting on the other three decks.</p>
+
+<h3>Legal, deterministic turn-1 deck detection</h3>
+<p>Auditing all four bundled decklists (<code>src/agents/*/deck.csv</code>, verified by <code>tests/test_expert.py</code>) revealed that their Pokémon and basic Energy card IDs are <strong>100% mutually disjoint</strong>: <code>dragapult</code> has 16 exclusive card IDs, <code>mega_lucario</code> 13, <code>iono</code> 10, and <code>mega_abomasnow</code> 6. Both C++ (<code>transformer/cpp/expert_policy.h</code>) and Python (<code>transformer/expert.py</code>) implement identical sticky routing using <strong>only strictly public opponent zones</strong> (<code>active</code>, <code>bench</code>, attached <code>energyCards</code>/<code>tools</code>/<code>preEvolution</code>, <code>discard</code> — never touching hidden hand or deck).</p>
+
+<figure>
+  <a href="img/router_vs_forgetting.png" target="_blank" rel="noopener"><img src="img/router_vs_forgetting.png" alt="Specialization vs catastrophic forgetting across all 8 arena_v1 opponents"></a>
+  <figcaption><strong>Figure 3 · Specialization vs. catastrophic forgetting.</strong> Fine-tuning standalone against Dragapult (red downward triangles) pushes Dragapult rule to 75.0% (+5.0 pp) and Dragapult GBDT to 86.3% (+4.7 pp), but statistically degrades every other opponent by −1.3 to −3.4 pp. The turn-1 router (terracotta diamonds) overlaps the specialist on Dragapult and sits <em>identically</em> on top of the C/07 champion across all 6 non-Dragapult opponents.</figcaption>
+</figure>
+
+<div class="tbl"><table>
+<thead>
+<tr>
+  <th>Model &amp; Opponent Subset</th><th class="n">C/07 c100</th><th class="n">Candidate</th>
+  <th class="n">s0 / s1 / s2 Δ</th><th class="n">Paired Δ (95% CI)</th><th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Standalone c10 · Dragapult (2)</td><td class="n">75.82%</td><td class="n">78.49%</td>
+  <td class="n">+3.49 / +2.05 / +2.48</td><td class="n"><strong>+2.67 pp</strong> [+0.84, +4.51]</td><td><span class="pill good">better</span></td>
+</tr>
+<tr>
+  <td>Standalone c20 · Dragapult (2)</td><td class="n">75.82%</td><td class="n">80.63%</td>
+  <td class="n">+6.83 / +3.28 / +4.35</td><td class="n"><strong>+4.82 pp</strong> [+0.29, +9.34]</td><td><span class="pill good">better</span></td>
+</tr>
+<tr>
+  <td>Standalone c20 · Non-Dragapult (6)</td><td class="n">75.17%</td><td class="n">72.81%</td>
+  <td class="n">-2.27 / -1.68 / -3.12</td><td class="n"><strong>-2.36 pp</strong> [-4.16, -0.55]</td><td><span class="pill bad">forgetting</span></td>
+</tr>
+<tr>
+  <td>Standalone c20 · All 8 <code>arena_v1</code></td><td class="n">75.33%</td><td class="n">74.76%</td>
+  <td class="n">+0.00 / -0.44 / -1.26</td><td class="n">-0.57 pp [-2.15, +1.02]</td><td><span class="pill null">net loss</span></td>
+</tr>
+<tr class="hi">
+  <td><strong>Router · Dragapult (2)</strong></td><td class="n">75.82%</td><td class="n"><strong>80.60%</strong></td>
+  <td class="n">+6.65 / +3.33 / +4.35</td><td class="n"><strong>+4.77 pp</strong> [+0.54, +9.01]</td><td><span class="pill accent">better</span></td>
+</tr>
+<tr class="hi">
+  <td><strong>Router · Non-Dragapult (6, 36k games)</strong></td><td class="n">75.17%</td><td class="n"><strong>75.17%</strong></td>
+  <td class="n">+0.00 / +0.00 / +0.00</td><td class="n"><strong>+0.00 pp</strong> [+0.00, +0.00]</td><td><span class="pill good">0 regression</span></td>
+</tr>
+<tr class="hi">
+  <td><strong>Router · All 8 <code>arena_v1</code></strong></td><td class="n">75.33%</td><td class="n"><strong>76.52%</strong></td>
+  <td class="n"><strong>+1.66 / +0.83 / +1.09</strong></td><td class="n"><strong>+1.19 pp</strong> [+0.14, +2.25]</td><td><span class="pill accent">champion</span></td>
+</tr>
+</tbody>
+</table></div>
+
+<details>
+  <summary>Complete per-opponent scorecard &amp; 3,056-decision C++ ≡ Python router parity audit</summary>
+  <div class="tbl" style="margin-top:10px"><table>
+  <thead><tr><th>Opponent (6,000 games/row)</th><th class="n">B0 PPO</th><th class="n">C/07 Champ</th><th class="n">C/10 Standalone</th><th class="n">C/10 Router</th><th class="n">Router vs B0</th></tr></thead>
+  <tbody>
+  <tr class="hi"><td><code>dragapult_rule</code></td><td class="n">53.26%</td><td class="n">70.06%</td><td class="n">74.98%</td><td class="n"><strong>75.02%</strong></td><td class="n"><strong>+21.76 pp</strong></td></tr>
+  <tr class="hi"><td><code>heldout_dragapult_gbdt</code></td><td class="n">64.57%</td><td class="n">81.57%</td><td class="n">86.28%</td><td class="n"><strong>86.17%</strong></td><td class="n"><strong>+21.60 pp</strong></td></tr>
+  <tr><td><code>lucario_rule</code></td><td class="n">56.24%</td><td class="n">73.42%</td><td class="n">71.32%</td><td class="n">73.42%</td><td class="n">+17.18 pp</td></tr>
+  <tr><td><code>iono_rule</code></td><td class="n">75.90%</td><td class="n">85.88%</td><td class="n">83.85%</td><td class="n">85.88%</td><td class="n">+9.98 pp</td></tr>
+  <tr><td><code>abomasnow_rule</code></td><td class="n">52.86%</td><td class="n">61.50%</td><td class="n">58.12%</td><td class="n">61.50%</td><td class="n">+8.64 pp</td></tr>
+  <tr><td><code>b0_gbdt</code></td><td class="n">60.73%</td><td class="n">77.29%</td><td class="n">75.15%</td><td class="n">77.29%</td><td class="n">+16.56 pp</td></tr>
+  <tr><td><code>heldout_iono_gbdt</code></td><td class="n">79.00%</td><td class="n">88.35%</td><td class="n">87.08%</td><td class="n">88.35%</td><td class="n">+9.35 pp</td></tr>
+  <tr><td><code>heldout_abomasnow_gbdt</code></td><td class="n">55.77%</td><td class="n">64.56%</td><td class="n">61.33%</td><td class="n">64.56%</td><td class="n">+8.79 pp</td></tr>
+  <tr class="sub"><td><strong>Pooled 8-opponent mean</strong></td><td class="n"><strong>62.29%</strong></td><td class="n"><strong>75.33%</strong></td><td class="n">74.76%</td><td class="n"><strong>76.52%</strong> (s2: 77.50%)</td><td class="n"><strong>+14.23 pp</strong></td></tr>
+  </tbody>
+  </table></div>
+  <div class="tbl"><table>
+  <thead><tr><th>Parity Audit Seed</th><th class="n">Replays</th><th class="n">Decisions</th><th class="n">Mismatches</th><th class="n">Dragapult detected</th><th class="n">Mean detect turn</th><th class="n">Drag routed %</th><th class="n">False-pos routes</th></tr></thead>
+  <tbody>
+  <tr><td>Seed 0</td><td class="n">16</td><td class="n">948</td><td class="n"><strong>0</strong></td><td class="n">4 / 4</td><td class="n">1.0 (max 1)</td><td class="n">268 / 281 (95.4%)</td><td class="n"><strong>0 / 667</strong></td></tr>
+  <tr><td>Seed 1</td><td class="n">16</td><td class="n">967</td><td class="n"><strong>0</strong></td><td class="n">4 / 4</td><td class="n">1.5 (max 2)</td><td class="n">253 / 264 (95.8%)</td><td class="n"><strong>0 / 703</strong></td></tr>
+  <tr><td>Seed 2</td><td class="n">16</td><td class="n">1,141</td><td class="n"><strong>0</strong></td><td class="n">4 / 4</td><td class="n">1.0 (max 1)</td><td class="n">278 / 289 (96.2%)</td><td class="n"><strong>0 / 852</strong></td></tr>
+  <tr class="sub"><td><strong>Total (3 seeds)</strong></td><td class="n"><strong>48</strong></td><td class="n"><strong>3,056</strong></td><td class="n"><strong>0</strong></td><td class="n"><strong>12 / 12</strong></td><td class="n"><strong>1.17</strong></td><td class="n"><strong>799 / 834 (95.8%*)</strong></td><td class="n"><strong>0 / 2,222 (0.00%)</strong></td></tr>
+  </tbody>
+  </table></div>
+  <p style="font-size:13px;color:var(--muted)">*The remaining 35 / 834 decisions (~2.9/game) against Dragapult are pre-game setup picks (mulligan, starting active, initial bench) before the opponent's active Pokémon is revealed; every decision after opponent reveal routes to <code>expert:dragapult</code>.</p>
+</details>
+
+<!-- ================================================================ 8 -->
+<h2 id="observability">8 · Observability, Health Gates &amp; Real Bugs Caught</h2>
+<p>Every PPO cycle logs scalar telemetry to <code>metrics.jsonl</code>, <code>health.json</code>, <code>canary.json</code>, and offline W&amp;B (<code>cycle_metrics.py</code> + live CLI <code>ptcg_exp.observe</code>): per-opponent rollout win rates (<code>opp_winrate/*</code>), shaping statistics (<code>shaping/*</code>), stage timings (<code>timing/*</code>), held-out KL, clip fraction, entropy, value ECE, and explained variance. Across all 12 production runs (<strong>540 cycles = 2,700,000 rollout games</strong>), <strong>540 / 540 cycles passed every health gate with 0 warnings and 0 failures</strong>.</p>
+
+<figure>
+  <a href="img/throughput_and_observability.png" target="_blank" rel="noopener"><img src="img/throughput_and_observability.png" alt="4-panel throughput and PPO observability diagnostics across 540 cycles"></a>
+  <figcaption><strong>Figure 4 · Systems &amp; RL observability.</strong> <em>(A)</em> 14× cycle-time reduction via <code>ptcg-ppo-bin-v1</code>. <em>(B)</em> Critic EV rises smoothly to ~0.46 in C/07 &amp; C/08, while C/09 immediately drops on cycle 0 due to warm-start target shift. <em>(C)</em> Held-out KL remains rock-steady (~0.0025 generalist, ~0.0036 specialist) far below the 0.016 fail gate. <em>(D)</em> Live in-pool C/08 rollout win rates climb against <code>dragapult_gbdt</code>, <code>iono_gbdt</code>, and cross-transfer to <code>dragapult_rule</code> while self-play stays pinned at 50%.</figcaption>
+</figure>
+
+<h3>Four real bugs caught by observability &amp; contracts (before wasting cluster hours)</h3>
+<div class="grid2">
+  <div class="card">
+    <h4>Bug 1 · Pre-game setup zero prizes (C/09)</h4>
+    <p>During initial setup picks before prize cards are dealt, Global token col 12 reports <code>len(me["prize"]) = 0</code> (<code>0 → 0 → 6 → 4 → ...</code>). Initializing running minimum <code>best = prizes[0] = 0</code> caused <code>shape_episode_rewards</code> to emit <strong>zero</strong> shaping rewards. Caught immediately on the 1-cycle smoke test because <code>shaping/mean_prizes_taken_win == 0.0</code>; fixed by initializing <code>best</code> on first <code>p &gt; 0</code>.</p>
+  </div>
+  <div class="card">
+    <h4>Bug 2 · GAE λ-return bound overshoot (C/09)</h4>
+    <p>With positive intermediate rewards (<code>r_t &gt; 0</code>) and B0's pretrained critic predicting <code>V(s_{t+1}) ≈ +0.98</code>, GAE λ-returns reached <code>1.0415</code>, tripping <code>health.py</code>'s <code>gae_sanity &lt;= 1.0</code> gate. Fixed analytically to the exact bound <code>1.0 + 6.0 · prize_reward</code> while keeping unshaped PPO strictly within <code>[-1, +1]</code>.</p>
+  </div>
+  <div class="card">
+    <h4>Bug 3 · Teammate config-hash preservation</h4>
+    <p>Early uncommitted edits modified <code>configs/baseline/b0_ppo_control.yaml</code> in place, which would silently mutate Katya's <code>b0_ppo_control_30.yaml</code> config hash (<code>ac365c48</code>). Caught via manifest hash audit; reverted B0 cleanly and isolated all Maksim experiments under <code>configs/exp/C/07–10b_*.yaml</code>.</p>
+  </div>
+  <div class="card">
+    <h4>Bug 4 · <code>export_results.py</code> agent classification</h4>
+    <p>When exporting C/07–C/10 summaries, <code>_own()</code> matched <code>agent.endswith("_ppo")</code>, silently misclassifying baseline opponent <code>b0_ppo</code> as the run's own final checkpoint. Caught during CSV inspection; fixed by explicitly excluding <code>b0_ppo</code> and anchoring learning curves at cycle 17.</p>
+  </div>
+</div>
+
+<!-- ================================================================ 9 -->
+<h2 id="kaggle">9 · Kaggle Submission Gating &amp; Deployment Readiness</h2>
+<p>Both the C/07 single-model generalist and the C/10 multi-model router were packaged into self-contained, zero-PyTorch NumPy tarballs via <code>build_submission.py</code> and verified on Eden compute nodes (Slurm job <code>2090540</code>) against the official <code>cg</code> Kaggle simulator (40 live games, 10 per deck) plus strict decision parity and latency checks.</p>
+
+<div class="tbl"><table>
+<thead>
+<tr>
+  <th>Submission Archive</th><th class="n">Size</th><th>Archive SHA-256 (prefix)</th>
+  <th class="n">Parity Check</th><th class="n">Live <code>cg</code> (40 games)</th>
+  <th class="n">Latency p50 / p99</th><th>Gate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>submissions/c07_s0_final.tar.gz</code></td>
+  <td class="n">5.79 MB</td>
+  <td><code>d731750e5673…</code></td>
+  <td class="n">439/439 (<code>7.2e-6</code>, 0 diff)</td>
+  <td class="n"><strong>34–6 (85.0%)</strong><br><span style="font-size:12px;color:var(--muted)">Luc 8-2 · Drag 8-2 · Iono 9-1 · Abo 9-1</span></td>
+  <td class="n">5.86 / 11.14 ms</td>
+  <td><span class="pill good">PASS</span></td>
+</tr>
+<tr class="hi">
+  <td><code>submissions/c10_expert_s0.tar.gz</code></td>
+  <td class="n">9.43 MB</td>
+  <td><code>d131ee040832…</code></td>
+  <td class="n">948/948 (<strong>0 diff</strong>)</td>
+  <td class="n"><strong>36–4 (90.0%)</strong><br><span style="font-size:12px;color:var(--muted)">Luc 9-1 · Drag 9-1 · Iono 10-0 · Abo 8-2</span></td>
+  <td class="n"><strong>5.62 / 10.79 ms</strong></td>
+  <td><span class="pill accent">PASS · SHIP</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>Receipts are versioned in <code>reports/kaggle_gates/</code> (<code>c07_s0_final.{check.json,sha256}</code>, <code>c10_expert_s0.{check.json,sha256}</code>). At <strong>5.6 ms median / 10.8 ms p99</strong> per decision on CPU (and 9.4 MB compressed), the multi-expert NumPy submission runs with &gt;100× headroom inside Kaggle's per-turn time budget and leaves ample budget for Gleb's inference-time search (G1) or ensembles (G2).</p>
+
+<!-- ================================================================ 10 -->
+<h2 id="conclusions">10 · Conclusions, RL Class Takeaways &amp; Queued Follow-Ups</h2>
+
+<h3>Five concrete RL takeaways</h3>
+<ol>
+  <li><strong>Systems throughput is an RL algorithm multiplier.</strong> Eliminating 43 GB/cycle NFS JSONL overhead (14× speedup) unlocked +100 cycles of clean PPO, delivering <strong>+13.04 pp</strong> — an order of magnitude larger than every algorithmic tweak tested at 30 cycles.</li>
+  <li><strong>Opponent diversity beats script memorization via cross-agent transfer.</strong> Adding learned <code>dragapult_gbdt</code> and <code>iono_gbdt</code> (C/08) improved pooled strength by <strong>+1.08 pp [+0.02, +2.14]</strong> and lifted <code>dragapult_rule</code> by <strong>+3.06 pp</strong> across every seed even while reducing <code>dragapult_rule</code>'s share of rollouts.</li>
+  <li><strong>Dense reward shaping is not free when warm-starting a calibrated critic.</strong> Milestone prize shaping (C/09) returned an exact null (<strong>-0.01 pp [-4.71, +4.70]</strong>) and reduced critic explained variance; once a policy wins &gt;62% of games, unbiased terminal <code>±1</code> + GAE (<code>λ = 0.99</code>) already assigns credit cleanly.</li>
+  <li><strong>Specialization + deterministic routing solves capacity trade-offs without forgetting.</strong> Fine-tuning against Dragapult gained <strong>+4.82 pp</strong> in-matchup at the cost of <strong>-2.36 pp</strong> forgetting elsewhere; legal public-zone turn-1 routing recovered 99% of the specialist gain (<strong>+4.77 pp</strong>) with <strong>0.0000 pp</strong> regression across 36,000 non-Dragapult games → <strong>76.52%</strong> champion.</li>
+  <li><strong>Observability and CRN statistics prevent self-deception.</strong> Health gates caught two silent shaping bugs before a single cluster hour was wasted, and 3-seed Student-<em>t</em> paired intervals clearly separated real gains (C/07, C/08, C/10 router) from seed-variance noise (C/09, C/08 single-opponent held-out Abomasnow).</li>
+</ol>
+
+<h3>Two follow-up experiments queued on Eden (<code>stud-1</code>)</h3>
+<div class="grid2">
+  <div class="card">
+    <h4>C/08b · 100-Cycle Other-Deck Population</h4>
+    <p><code>configs/exp/C/08b_ppo_other_deck_pool_100.yaml</code><br>
+    Promotes the statistically positive C/08 8-opponent recipe (<code>dragapult_gbdt</code> + <code>iono_gbdt</code> added, <code>heldout_abomasnow_gbdt</code> strictly held out) to <strong>+100 cycles × 3 seeds</strong>, directly paired against C/07 at cycles 30, 60, 80, and 100 to test whether population diversity compounds over 500k games.</p>
+  </div>
+  <div class="card">
+    <h4>C/10b · Rule-Only Abomasnow Expert + 2-Expert Router</h4>
+    <p><code>configs/exp/C/10b_ppo_abomasnow_expert.yaml</code><br>
+    Targets our hardest remaining matchup (Abomasnow: 61.5% / 64.6%) by fine-tuning 20 cycles against <strong><code>abomasnow_rule</code> ONLY</strong> while keeping <code>heldout_abomasnow_gbdt</code> <strong>strictly held out</strong>. This tests true <em>zero-shot specialist transfer</em> to an unseen learned agent of the same deck, then evaluates the combined 2-expert router (<code>default=C/07</code>, <code>dragapult=C/10</code>, <code>mega_abomasnow=C/10b</code>).</p>
+  </div>
+</div>
+
+<h3>Stacking cleanly with teammates</h3>
+<p>Every artifact built here is designed to compose orthogonally with the rest of the team without touching shared baseline contracts: <strong>Katya's K2–K4</strong> (turn-history memory and hidden-hand prediction/asymmetric critic) drop directly onto our fast 14× binary-rollout PPO loop and can warm-start from C/07–C/08b; <strong>Gleb's G1–G2</strong> (inference-time search and checkpoint weight averaging) stack directly on top of the <code>mega_lucario_expert</code> router, while <strong>G4</strong> (auxiliary prize-prediction heads) gives a direct controlled comparison against our C/09 prize-shaping null result.</p>
+
+<footer>
+  Generated from committed repository artifacts: <code>reports/paired/*.json</code> · <code>reports/runs/C-ppo_*</code> · <code>reports/results/*.csv</code> · <code>reports/kaggle_gates/*.check.json</code>.
+  Reproduce all figures via <code>PYTHONPATH=src uv run python -m ptcg_exp.maksim_figures</code>.
+  See also: <a href="../study_guide/index.html">Field Study Guide</a> · <a href="../../reports/README.md">Reports Index</a>.
+</footer>
+</main>
+</div>
+
+<script>
+(() => {
+  const btn = document.getElementById("themeBtn");
+  const root = document.documentElement;
+  const isDark = () => root.getAttribute("data-theme") === "dark" ||
+    (!root.getAttribute("data-theme") && matchMedia("(prefers-color-scheme: dark)").matches);
+  const sync = () => { btn.textContent = isDark() ? "Light" : "Dark"; };
+  btn.addEventListener("click", () => {
+    root.setAttribute("data-theme", isDark() ? "light" : "dark");
+    sync();
+  });
+  sync();
+  const links = [...document.querySelectorAll("nav.toc a")];
+  const sections = links.map(a => document.querySelector(a.getAttribute("href"))).filter(Boolean);
+  const obs = new IntersectionObserver(entries => {
+    for (const e of entries) {
+      if (e.isIntersecting) {
+        links.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + e.target.id));
+      }
+    }
+  }, { rootMargin: "-15% 0px -75% 0px" });
+  sections.forEach(s => obs.observe(s));
+})();
+</script>
+</body>
+</html>

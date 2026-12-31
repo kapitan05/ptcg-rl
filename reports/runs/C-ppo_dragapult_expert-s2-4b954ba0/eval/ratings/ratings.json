@@ -1,0 +1,704 @@
+{
+  "format": "ptcg-internal-rating-v1",
+  "scale": "Bayesian Bradley-Terry, field mean 1000; not Kaggle LB rating",
+  "prior_sigma": 600.0,
+  "pair_cap": 500,
+  "profile_bandwidth": 0.12,
+  "profile_prior_games": 16.0,
+  "uncertainty": "centered Laplace covariance; conditional on the model and comparison pool",
+  "max_sigma": null,
+  "precision_met": null,
+  "ratings": [
+    {
+      "agent": "ppo_dragapult_expert_s2_ppo_c9",
+      "mu": 1178.116123756622,
+      "sigma": 4.4850040646305125,
+      "lcb": 1169.146115627361,
+      "interval95": [
+        1169.3255157899462,
+        1186.906731723298
+      ],
+      "games": 22000,
+      "weight": 1.8540416636579444
+    },
+    {
+      "agent": "ppo_dragapult_expert_s2_ppo",
+      "mu": 1160.3754738749144,
+      "sigma": 4.688914059354408,
+      "lcb": 1150.9976457562057,
+      "interval95": [
+        1151.1852023185797,
+        1169.565745431249
+      ],
+      "games": 22000,
+      "weight": 1.349921417174177
+    },
+    {
+      "agent": "abomasnow_rule",
+      "mu": 1089.8109696503607,
+      "sigma": 9.797027213200094,
+      "lcb": 1070.2169152239605,
+      "interval95": [
+        1070.6087963124885,
+        1109.0131429882329
+      ],
+      "games": 4000,
+      "weight": 0.9681822330384768
+    },
+    {
+      "agent": "heldout_abomasnow_gbdt",
+      "mu": 1067.6538506382476,
+      "sigma": 10.14192642514345,
+      "lcb": 1047.3699977879608,
+      "interval95": [
+        1047.7756748449665,
+        1087.5320264315287
+      ],
+      "games": 4000,
+      "weight": 0.8852263011011102
+    },
+    {
+      "agent": "b0_ppo",
+      "mu": 1038.8326520454098,
+      "sigma": 10.590256617676838,
+      "lcb": 1017.652138810056,
+      "interval95": [
+        1018.0757490747632,
+        1059.5895550160565
+      ],
+      "games": 4000,
+      "weight": 0.8132887779567756
+    },
+    {
+      "agent": "lucario_rule",
+      "mu": 993.3670501683301,
+      "sigma": 11.25702296402683,
+      "lcb": 970.8530042402765,
+      "interval95": [
+        971.3032851588375,
+        1015.4308151778228
+      ],
+      "games": 4000,
+      "weight": 0.7728981482535053
+    },
+    {
+      "agent": "dragapult_rule",
+      "mu": 989.7411017495715,
+      "sigma": 11.3030808858168,
+      "lcb": 967.1349399779378,
+      "interval95": [
+        967.5870632133706,
+        1011.8951402857724
+      ],
+      "games": 4000,
+      "weight": 0.7743556519904058
+    },
+    {
+      "agent": "b0_gbdt",
+      "mu": 969.6537983597995,
+      "sigma": 11.605158549098835,
+      "lcb": 946.4434812616017,
+      "interval95": [
+        946.9076876035657,
+        992.3999091160332
+      ],
+      "games": 4000,
+      "weight": 0.7746422127148941
+    },
+    {
+      "agent": "b0_transformer",
+      "mu": 950.7401802543668,
+      "sigma": 11.867549577526423,
+      "lcb": 927.005081099314,
+      "interval95": [
+        927.479783082415,
+        974.0005774263186
+      ],
+      "games": 4000,
+      "weight": 0.7906423656832963
+    },
+    {
+      "agent": "heldout_dragapult_gbdt",
+      "mu": 870.845636044068,
+      "sigma": 12.98850220598197,
+      "lcb": 844.8686316321041,
+      "interval95": [
+        845.3881717203433,
+        896.3031003677927
+      ],
+      "games": 4000,
+      "weight": 0.958003221684433
+    },
+    {
+      "agent": "iono_rule",
+      "mu": 861.5050365081041,
+      "sigma": 13.163365077706553,
+      "lcb": 835.178306352691,
+      "interval95": [
+        835.7048409557992,
+        887.305232060409
+      ],
+      "games": 4000,
+      "weight": 0.9759374420943668
+    },
+    {
+      "agent": "heldout_iono_gbdt",
+      "mu": 829.3581269502054,
+      "sigma": 13.690134451765513,
+      "lcb": 801.9778580466743,
+      "interval95": [
+        802.525463424745,
+        856.1907904756657
+      ],
+      "games": 4000,
+      "weight": 1.0828605646506155
+    }
+  ],
+  "covariance_order": [
+    "abomasnow_rule",
+    "b0_gbdt",
+    "b0_ppo",
+    "b0_transformer",
+    "dragapult_rule",
+    "heldout_abomasnow_gbdt",
+    "heldout_dragapult_gbdt",
+    "heldout_iono_gbdt",
+    "iono_rule",
+    "lucario_rule",
+    "ppo_dragapult_expert_s2_ppo",
+    "ppo_dragapult_expert_s2_ppo_c9"
+  ],
+  "covariance": [
+    [
+      95.98174221618319,
+      -10.414081357208488,
+      -8.159141349504353,
+      -11.030523591100064,
+      -9.721454885220737,
+      -7.228526479419088,
+      -13.818632568600151,
+      -15.691225466642209,
+      -14.276111914357898,
+      -9.617432126953645,
+      1.7450463334862434,
+      2.23034118931173
+    ],
+    [
+      -10.414081357212126,
+      134.67970494972178,
+      -12.032039365105447,
+      -14.901467401741684,
+      -13.593223097359441,
+      -11.102136696506932,
+      -17.68811243003438,
+      -19.560011492638296,
+      -18.14542405960674,
+      -13.489278510904114,
+      -1.9628920019931684,
+      -1.7910385366158152
+    ],
+    [
+      -8.15914134950799,
+      -12.032039365105447,
+      112.15353522824807,
+      -12.64830786940729,
+      -11.339608341750136,
+      -8.847506906789931,
+      -15.435763519300963,
+      -17.308049448365637,
+      -15.893168686943682,
+      -11.235620687435585,
+      0.2015759256282763,
+      0.5440950206902926
+    ],
+    [
+      -11.030523591100064,
+      -14.901467401745322,
+      -12.64830786940729,
+      140.8387329750476,
+      -14.209337299427716,
+      -11.718502277060907,
+      -18.30391079540641,
+      -20.17571186097848,
+      -18.761198719690583,
+      -14.10540337479324,
+      -2.557474936336803,
+      -2.4268948490716866
+    ],
+    [
+      -9.7214548852171,
+      -13.59322309736308,
+      -11.339608341750136,
+      -14.209337299431354,
+      127.75963751131712,
+      -10.409596461704496,
+      -16.99621027425019,
+      -18.868219550269714,
+      -17.45354856405902,
+      -12.797009081019496,
+      -1.2948653049570567,
+      -1.0765646512882086
+    ],
+    [
+      -7.22852647941545,
+      -11.102136696506932,
+      -8.847506906789931,
+      -11.718502277060907,
+      -10.40959646169722,
+      102.85867161302303,
+      -14.506323492438241,
+      -16.37878178324172,
+      -14.963770316066075,
+      -10.305589213945495,
+      1.0901509850700677,
+      1.5119110290652316
+    ],
+    [
+      -13.818632568600151,
+      -17.688112430030742,
+      -15.435763519300963,
+      -18.30391079540277,
+      -16.99621027424655,
+      -14.506323492438241,
+      168.70118955479848,
+      -22.96098762980546,
+      -21.546767875417572,
+      -16.89231653459501,
+      -5.2674887393841345,
+      -5.284675695587794
+    ],
+    [
+      -15.69122546663857,
+      -19.560011492641934,
+      -17.308049448362,
+      -20.17571186097848,
+      -18.868219550269714,
+      -16.37878178324172,
+      -22.960987629809097,
+      187.419781307417,
+      -23.41813229651234,
+      -18.764344799594255,
+      -7.108307494872861,
+      -7.18600948447056
+    ],
+    [
+      -14.27611191435426,
+      -18.1454240596031,
+      -15.893168686936406,
+      -18.761198719683307,
+      -17.45354856405538,
+      -14.963770316062437,
+      -21.54676787542121,
+      -23.418132296508702,
+      173.27418016898446,
+      -17.349659413983318,
+      -5.717333443852112,
+      -5.749064878491481
+    ],
+    [
+      -9.617432126953645,
+      -13.489278510907752,
+      -11.235620687435585,
+      -14.105403374796879,
+      -12.797009081019496,
+      -10.305589213949133,
+      -16.89231653459501,
+      -18.76434479960153,
+      -17.349659413990594,
+      126.72056601262739,
+      -1.1954390224345843,
+      -0.9684732469213486
+    ],
+    [
+      1.7450463334898814,
+      -1.9628920019931684,
+      0.2015759256282763,
+      -2.557474936333165,
+      -1.2948653049606946,
+      1.0901509850700677,
+      -5.2674887393877725,
+      -7.108307494872861,
+      -5.717333443859388,
+      -1.1954390224345843,
+      21.985915056011436,
+      0.08111264368562843
+    ],
+    [
+      2.23034118931173,
+      -1.7910385366158152,
+      0.5440950206902926,
+      -2.4268948490753246,
+      -1.0765646512882086,
+      1.5119110290652316,
+      -5.284675695591432,
+      -7.18600948447056,
+      -5.749064878495119,
+      -0.9684732469213486,
+      0.08111264368562843,
+      20.11526145975222
+    ]
+  ],
+  "matchups": [
+    {
+      "a": "abomasnow_rule",
+      "b": "ppo_dragapult_expert_s2_ppo",
+      "games": 2000,
+      "fit_games": 2000,
+      "wins": {
+        "abomasnow_rule": 800,
+        "ppo_dragapult_expert_s2_ppo": 1200
+      },
+      "draws": 0,
+      "none": 0,
+      "errors": {},
+      "steps": 164412,
+      "model_win_probability": 0.39982317366988257,
+      "score_rate": 0.4,
+      "difference_sigma": 10.699418891006284
+    },
+    {
+      "a": "abomasnow_rule",
+      "b": "ppo_dragapult_expert_s2_ppo_c9",
+      "games": 2000,
+      "fit_games": 2000,
+      "wins": {
+        "abomasnow_rule": 751,
+        "ppo_dragapult_expert_s2_ppo_c9": 1249
+      },
+      "draws": 0,
+      "none": 0,
+      "errors": {},
+      "steps": 166273,
+      "model_win_probability": 0.37558618955679246,
+      "score_rate": 0.3755,
+      "difference_sigma": 10.565809069697973
+    },
+    {
+      "a": "b0_gbdt",
+      "b": "ppo_dragapult_expert_s2_ppo",
+      "games": 2000,
+      "fit_games": 2000,
+      "wins": {
+        "ppo_dragapult_expert_s2_ppo": 1497,
+        "b0_gbdt": 502
+      },
+      "draws": 1,
+      "none": 0,
+      "errors": {},
+      "steps": 271849,
+      "model_win_probability": 0.2501369133495884,
+      "score_rate": 0.25125,
+      "difference_sigma": 12.67246637437715
+    },
+    {
+      "a": "b0_gbdt",
+      "b": "ppo_dragapult_expert_s2_ppo_c9",
+      "games": 2000,
+      "fit_games": 2000,
+      "wins": {
+        "ppo_dragapult_expert_s2_ppo_c9": 1537,
+        "b0_gbdt": 459
+      },
+      "draws": 4,
+      "none": 0,
+      "errors": {},
+      "steps": 274461,
+      "model_win_probability": 0.2314742189996134,
+      "score_rate": 0.2305,
+      "difference_sigma": 12.584794137478198
+    },
+    {
+      "a": "b0_ppo",
+      "b": "ppo_dragapult_expert_s2_ppo",
+      "games": 2000,
+      "fit_games": 2000,
+      "wins": {
+        "ppo_dragapult_expert_s2_ppo": 1340,
+        "b0_ppo": 659
+      },
+      "draws": 1,
+      "none": 0,
+      "errors": {},
+      "steps": 274434,
+      "model_win_probability": 0.3318883408755223,
+      "score_rate": 0.32975,
+      "difference_sigma": 11.564441120650965
+    },
+    {
+      "a": "b0_ppo",
+      "b": "ppo_dragapult_expert_s2_ppo_c9",
+      "games": 2000,
+      "fit_games": 2000,
+      "wins": {
+        "ppo_dragapult_expert_s2_ppo_c9": 1376,
+        "b0_ppo": 622
+      },
+      "draws": 2,
+      "none": 0,
+      "errors": {},
+      "steps": 277121,
+      "model_win_probability": 0.30964486402230146,
+      "score_rate": 0.3115,
+      "difference_sigma": 11.453410262739203
+    },
+    {
+      "a": "b0_transformer",
+      "b": "ppo_dragapult_expert_s2_ppo",
+      "games": 2000,
+      "fit_games": 2000,
+      "wins": {
+        "ppo_dragapult_expert_s2_ppo": 1526,
+        "b0_transformer": 470
+      },
+      "draws": 4,
+      "none": 0,
+      "errors": {},
+      "steps": 269943,
+      "model_win_probability": 0.23027523151937349,
+      "score_rate": 0.236,
+      "difference_sigma": 12.959151125892955
+    },
+    {
+      "a": "b0_transformer",
+      "b": "ppo_dragapult_expert_s2_ppo_c9",
+      "games": 2000,
+      "fit_games": 2000,
+      "wins": {
+        "ppo_dragapult_expert_s2_ppo_c9": 1583,
+        "b0_transformer": 414
+      },
+      "draws": 3,
+      "none": 0,
+      "errors": {},
+      "steps": 272684,
+      "model_win_probability": 0.21267412927165968,
+      "score_rate": 0.20775,
+      "difference_sigma": 12.876637143794307
+    },
+    {
+      "a": "dragapult_rule",
+      "b": "ppo_dragapult_expert_s2_ppo",
+      "games": 2000,
+      "fit_games": 2000,
+      "wins": {
+        "ppo_dragapult_expert_s2_ppo": 1501,
+        "dragapult_rule": 499
+      },
+      "draws": 0,
+      "none": 0,
+      "errors": {},
+      "steps": 286026,
+      "model_win_probability": 0.2724454825979442,
+      "score_rate": 0.2495,
+      "difference_sigma": 12.342418044177675
+    },
+    {
+      "a": "dragapult_rule",
+      "b": "ppo_dragapult_expert_s2_ppo_c9",
+      "games": 2000,
+      "fit_games": 2000,
+      "wins": {
+        "ppo_dragapult_expert_s2_ppo_c9": 1454,
+        "dragapult_rule": 543
+      },
+      "draws": 3,
+      "none": 0,
+      "errors": {},
+      "steps": 286989,
+      "model_win_probability": 0.2526792094798891,
+      "score_rate": 0.27225,
+      "difference_sigma": 12.248592909948709
+    },
+    {
+      "a": "heldout_abomasnow_gbdt",
+      "b": "ppo_dragapult_expert_s2_ppo",
+      "games": 2000,
+      "fit_games": 2000,
+      "wins": {
+        "heldout_abomasnow_gbdt": 741,
+        "ppo_dragapult_expert_s2_ppo": 1259
+      },
+      "draws": 0,
+      "none": 0,
+      "errors": {},
+      "steps": 167392,
+      "model_win_probability": 0.36964301908520086,
+      "score_rate": 0.3705,
+      "difference_sigma": 11.075390950160376
+    },
+    {
+      "a": "heldout_abomasnow_gbdt",
+      "b": "ppo_dragapult_expert_s2_ppo_c9",
+      "games": 2000,
+      "fit_games": 2000,
+      "wins": {
+        "heldout_abomasnow_gbdt": 690,
+        "ppo_dragapult_expert_s2_ppo_c9": 1308
+      },
+      "draws": 2,
+      "none": 0,
+      "errors": {},
+      "steps": 169479,
+      "model_win_probability": 0.3461802839806589,
+      "score_rate": 0.3455,
+      "difference_sigma": 10.95217380316094
+    },
+    {
+      "a": "heldout_dragapult_gbdt",
+      "b": "ppo_dragapult_expert_s2_ppo",
+      "games": 2000,
+      "fit_games": 2000,
+      "wins": {
+        "ppo_dragapult_expert_s2_ppo": 1712,
+        "heldout_dragapult_gbdt": 287
+      },
+      "draws": 1,
+      "none": 0,
+      "errors": {},
+      "steps": 282169,
+      "model_win_probability": 0.15886896393515235,
+      "score_rate": 0.14375,
+      "difference_sigma": 14.185276947933662
+    },
+    {
+      "a": "heldout_dragapult_gbdt",
+      "b": "ppo_dragapult_expert_s2_ppo_c9",
+      "games": 2000,
+      "fit_games": 2000,
+      "wins": {
+        "heldout_dragapult_gbdt": 316,
+        "ppo_dragapult_expert_s2_ppo_c9": 1682
+      },
+      "draws": 2,
+      "none": 0,
+      "errors": {},
+      "steps": 283716,
+      "model_win_probability": 0.14569273047236606,
+      "score_rate": 0.1585,
+      "difference_sigma": 14.120403762135355
+    },
+    {
+      "a": "heldout_iono_gbdt",
+      "b": "ppo_dragapult_expert_s2_ppo",
+      "games": 2000,
+      "fit_games": 2000,
+      "wins": {
+        "ppo_dragapult_expert_s2_ppo": 1738,
+        "heldout_iono_gbdt": 262
+      },
+      "draws": 0,
+      "none": 0,
+      "errors": {},
+      "steps": 334453,
+      "model_win_probability": 0.12948848584600503,
+      "score_rate": 0.131,
+      "difference_sigma": 14.954006531801909
+    },
+    {
+      "a": "heldout_iono_gbdt",
+      "b": "ppo_dragapult_expert_s2_ppo_c9",
+      "games": 2000,
+      "fit_games": 2000,
+      "wins": {
+        "ppo_dragapult_expert_s2_ppo_c9": 1766,
+        "heldout_iono_gbdt": 234
+      },
+      "draws": 0,
+      "none": 0,
+      "errors": {},
+      "steps": 337728,
+      "model_win_probability": 0.11840598167544847,
+      "score_rate": 0.117,
+      "difference_sigma": 14.8965452953398
+    },
+    {
+      "a": "iono_rule",
+      "b": "ppo_dragapult_expert_s2_ppo",
+      "games": 2000,
+      "fit_games": 2000,
+      "wins": {
+        "ppo_dragapult_expert_s2_ppo": 1684,
+        "iono_rule": 316
+      },
+      "draws": 0,
+      "none": 0,
+      "errors": {},
+      "steps": 344264,
+      "model_win_probability": 0.15181494379611096,
+      "score_rate": 0.158,
+      "difference_sigma": 14.37688290669087
+    },
+    {
+      "a": "iono_rule",
+      "b": "ppo_dragapult_expert_s2_ppo_c9",
+      "games": 2000,
+      "fit_games": 2000,
+      "wins": {
+        "ppo_dragapult_expert_s2_ppo_c9": 1732,
+        "iono_rule": 267
+      },
+      "draws": 1,
+      "none": 0,
+      "errors": {},
+      "steps": 346078,
+      "model_win_probability": 0.13912698576560215,
+      "score_rate": 0.13375,
+      "difference_sigma": 14.313894347301842
+    },
+    {
+      "a": "lucario_rule",
+      "b": "ppo_dragapult_expert_s2_ppo",
+      "games": 2000,
+      "fit_games": 2000,
+      "wins": {
+        "ppo_dragapult_expert_s2_ppo": 1432,
+        "lucario_rule": 566
+      },
+      "draws": 2,
+      "none": 0,
+      "errors": {},
+      "steps": 276537,
+      "model_win_probability": 0.27660242777003513,
+      "score_rate": 0.2835,
+      "difference_sigma": 12.292166575242462
+    },
+    {
+      "a": "lucario_rule",
+      "b": "ppo_dragapult_expert_s2_ppo_c9",
+      "games": 2000,
+      "fit_games": 2000,
+      "wins": {
+        "ppo_dragapult_expert_s2_ppo_c9": 1498,
+        "lucario_rule": 501
+      },
+      "draws": 1,
+      "none": 0,
+      "errors": {},
+      "steps": 278194,
+      "model_win_probability": 0.2566409477628467,
+      "score_rate": 0.25075,
+      "difference_sigma": 12.197244523507033
+    },
+    {
+      "a": "ppo_dragapult_expert_s2_ppo",
+      "b": "ppo_dragapult_expert_s2_ppo_c9",
+      "games": 2000,
+      "fit_games": 2000,
+      "wins": {
+        "ppo_dragapult_expert_s2_ppo": 925,
+        "ppo_dragapult_expert_s2_ppo_c9": 1074
+      },
+      "draws": 1,
+      "none": 0,
+      "errors": {},
+      "steps": 270974,
+      "model_win_probability": 0.4744913182410977,
+      "score_rate": 0.46275,
+      "difference_sigma": 6.476028970626397
+    }
+  ],
+  "corpus_sha256": "480c9150a1cddc32a26b73bde8ec0b06e90385e47f68113c7f7140535eff4ad7",
+  "games_per_pair": 2000,
+  "workers": 16,
+  "blas_threads": 1
+}

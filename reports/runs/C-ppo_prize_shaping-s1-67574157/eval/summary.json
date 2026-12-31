@@ -1,0 +1,793 @@
+{
+  "protocol": "arena_v1",
+  "eval_seed": 3413583045,
+  "deals": "shared",
+  "focus": [
+    "ppo_prize_shaping_s1_ppo",
+    "ppo_prize_shaping_s1_ppo_c14"
+  ],
+  "games_per_pair": 2000,
+  "roster": {
+    "lucario_rule": {
+      "agent": "mega_lucario"
+    },
+    "dragapult_rule": {
+      "agent": "dragapult"
+    },
+    "iono_rule": {
+      "agent": "iono"
+    },
+    "abomasnow_rule": {
+      "agent": "mega_abomasnow"
+    },
+    "ppo_prize_shaping_s1_ppo": {
+      "agent": "mega_lucario_transformer",
+      "model": "runs/C-ppo_prize_shaping-s1-67574157/ppo/cycle-029/models/model.bin"
+    },
+    "ppo_prize_shaping_s1_ppo_c14": {
+      "agent": "mega_lucario_transformer",
+      "model": "runs/C-ppo_prize_shaping-s1-67574157/ppo/cycle-014/models/model.bin"
+    },
+    "b0_gbdt": {
+      "agent": "mega_lucario_gbdt",
+      "model": "baselines/b0/gbdt/model.gbdt"
+    },
+    "b0_transformer": {
+      "agent": "mega_lucario_transformer",
+      "model": "baselines/b0/s1/transformer/model.bin"
+    },
+    "b0_ppo": {
+      "agent": "mega_lucario_transformer",
+      "model": "baselines/b0/s1/ppo/model.bin"
+    },
+    "heldout_dragapult_gbdt": {
+      "agent": "dragapult_gbdt",
+      "model": "baselines/b0/opponents/dragapult/model.gbdt"
+    },
+    "heldout_iono_gbdt": {
+      "agent": "iono_gbdt",
+      "model": "baselines/b0/opponents/iono/model.gbdt"
+    },
+    "heldout_abomasnow_gbdt": {
+      "agent": "mega_abomasnow_gbdt",
+      "model": "baselines/b0/opponents/mega_abomasnow/model.gbdt"
+    }
+  },
+  "ratings": [
+    {
+      "agent": "ppo_prize_shaping_s1_ppo",
+      "mu": 1110.8088976929778,
+      "sigma": 4.520986554411318,
+      "lcb": 1101.766924584155,
+      "interval95": [
+        1101.9477640463315,
+        1119.670031339624
+      ],
+      "games": 22000,
+      "weight": 1.1707486678860957
+    },
+    {
+      "agent": "ppo_prize_shaping_s1_ppo_c14",
+      "mu": 1093.2694112135525,
+      "sigma": 4.592068865796557,
+      "lcb": 1084.0852734819593,
+      "interval95": [
+        1084.2689562365913,
+        1102.2698661905138
+      ],
+      "games": 22000,
+      "weight": 1.0222494760558625
+    },
+    {
+      "agent": "dragapult_rule",
+      "mu": 1055.3847222686054,
+      "sigma": 10.76605741024257,
+      "lcb": 1033.8526074481204,
+      "interval95": [
+        1034.28324974453,
+        1076.4861947926809
+      ],
+      "games": 4000,
+      "weight": 0.8493025205555014
+    },
+    {
+      "agent": "abomasnow_rule",
+      "mu": 1052.251087222661,
+      "sigma": 10.802636154127187,
+      "lcb": 1030.6458149144066,
+      "interval95": [
+        1031.0779203605716,
+        1073.4242540847504
+      ],
+      "games": 4000,
+      "weight": 0.8410129703760817
+    },
+    {
+      "agent": "b0_ppo",
+      "mu": 1037.9222035212074,
+      "sigma": 10.948100676708322,
+      "lcb": 1016.0260021677907,
+      "interval95": [
+        1016.4639261948591,
+        1059.3804808475556
+      ],
+      "games": 4000,
+      "weight": 0.8150082406748975
+    },
+    {
+      "agent": "heldout_abomasnow_gbdt",
+      "mu": 1026.7144316180227,
+      "sigma": 11.047533071185615,
+      "lcb": 1004.6193654756514,
+      "interval95": [
+        1005.0612667984989,
+        1048.3675964375466
+      ],
+      "games": 4000,
+      "weight": 0.8039050558471278
+    },
+    {
+      "agent": "lucario_rule",
+      "mu": 1021.6486199717054,
+      "sigma": 11.08587936175427,
+      "lcb": 999.4768612481969,
+      "interval95": [
+        999.9202964226671,
+        1043.376943520744
+      ],
+      "games": 4000,
+      "weight": 0.8021574071353602
+    },
+    {
+      "agent": "b0_gbdt",
+      "mu": 977.5541863002574,
+      "sigma": 11.324927042593513,
+      "lcb": 954.9043322150703,
+      "interval95": [
+        955.3573292967741,
+        999.7510433037406
+      ],
+      "games": 4000,
+      "weight": 0.8457774052913424
+    },
+    {
+      "agent": "heldout_dragapult_gbdt",
+      "mu": 963.6867182042081,
+      "sigma": 11.367302006775734,
+      "lcb": 940.9521141906566,
+      "interval95": [
+        941.4068062709276,
+        985.9666301374886
+      ],
+      "games": 4000,
+      "weight": 0.881636556667397
+    },
+    {
+      "agent": "b0_transformer",
+      "mu": 956.4002091329876,
+      "sigma": 11.389863527437207,
+      "lcb": 933.6204820781131,
+      "interval95": [
+        934.0760766192107,
+        978.7243416467645
+      ],
+      "games": 4000,
+      "weight": 0.9029874211561207
+    },
+    {
+      "agent": "iono_rule",
+      "mu": 875.5303648217248,
+      "sigma": 11.568863696885291,
+      "lcb": 852.3926374279542,
+      "interval95": [
+        852.8553919758297,
+        898.2053376676199
+      ],
+      "games": 4000,
+      "weight": 1.3296098319938978
+    },
+    {
+      "agent": "heldout_iono_gbdt",
+      "mu": 828.82914803209,
+      "sigma": 11.743485705406982,
+      "lcb": 805.3421766212759,
+      "interval95": [
+        805.8119160494923,
+        851.8463800146876
+      ],
+      "games": 4000,
+      "weight": 1.7356044463603155
+    }
+  ],
+  "pairs": [
+    {
+      "agent": "abomasnow_rule",
+      "opponent": "ppo_prize_shaping_s1_ppo",
+      "games": 2000,
+      "wins": 842,
+      "draws": 0,
+      "losses": 1158,
+      "win_rate": 0.421,
+      "ci95": [
+        0.39953345962276404,
+        0.44276944495811693
+      ],
+      "seat0_win_rate": 0.488
+    },
+    {
+      "agent": "abomasnow_rule",
+      "opponent": "ppo_prize_shaping_s1_ppo_c14",
+      "games": 2000,
+      "wins": 873,
+      "draws": 0,
+      "losses": 1127,
+      "win_rate": 0.4365,
+      "ci95": [
+        0.41490621434963293,
+        0.4583372595856322
+      ],
+      "seat0_win_rate": 0.522
+    },
+    {
+      "agent": "b0_gbdt",
+      "opponent": "ppo_prize_shaping_s1_ppo",
+      "games": 2000,
+      "wins": 632,
+      "draws": 2,
+      "losses": 1366,
+      "win_rate": 0.3165,
+      "ci95": [
+        0.29648393665248174,
+        0.33721964550690653
+      ],
+      "seat0_win_rate": 0.2875
+    },
+    {
+      "agent": "b0_gbdt",
+      "opponent": "ppo_prize_shaping_s1_ppo_c14",
+      "games": 2000,
+      "wins": 678,
+      "draws": 4,
+      "losses": 1318,
+      "win_rate": 0.34,
+      "ci95": [
+        0.3195631788936292,
+        0.361050298738535
+      ],
+      "seat0_win_rate": 0.313
+    },
+    {
+      "agent": "b0_ppo",
+      "opponent": "ppo_prize_shaping_s1_ppo",
+      "games": 2000,
+      "wins": 782,
+      "draws": 4,
+      "losses": 1214,
+      "win_rate": 0.392,
+      "ci95": [
+        0.37083040234085834,
+        0.4135836950608525
+      ],
+      "seat0_win_rate": 0.3805
+    },
+    {
+      "agent": "b0_ppo",
+      "opponent": "ppo_prize_shaping_s1_ppo_c14",
+      "games": 2000,
+      "wins": 850,
+      "draws": 4,
+      "losses": 1146,
+      "win_rate": 0.426,
+      "ci95": [
+        0.404490044832002,
+        0.4477936885728738
+      ],
+      "seat0_win_rate": 0.396
+    },
+    {
+      "agent": "b0_transformer",
+      "opponent": "ppo_prize_shaping_s1_ppo",
+      "games": 2000,
+      "wins": 572,
+      "draws": 3,
+      "losses": 1425,
+      "win_rate": 0.28675,
+      "ci95": [
+        0.2673531560133045,
+        0.30696449464331427
+      ],
+      "seat0_win_rate": 0.263
+    },
+    {
+      "agent": "b0_transformer",
+      "opponent": "ppo_prize_shaping_s1_ppo_c14",
+      "games": 2000,
+      "wins": 635,
+      "draws": 0,
+      "losses": 1365,
+      "win_rate": 0.3175,
+      "ci95": [
+        0.2974648349914294,
+        0.33823491293275787
+      ],
+      "seat0_win_rate": 0.29
+    },
+    {
+      "agent": "dragapult_rule",
+      "opponent": "ppo_prize_shaping_s1_ppo",
+      "games": 2000,
+      "wins": 853,
+      "draws": 1,
+      "losses": 1146,
+      "win_rate": 0.42675,
+      "ci95": [
+        0.40523372768218446,
+        0.44854713004629077
+      ],
+      "seat0_win_rate": 0.416
+    },
+    {
+      "agent": "dragapult_rule",
+      "opponent": "ppo_prize_shaping_s1_ppo_c14",
+      "games": 2000,
+      "wins": 879,
+      "draws": 0,
+      "losses": 1121,
+      "win_rate": 0.4395,
+      "ci95": [
+        0.41788407996682575,
+        0.46134789126283626
+      ],
+      "seat0_win_rate": 0.428
+    },
+    {
+      "agent": "heldout_abomasnow_gbdt",
+      "opponent": "ppo_prize_shaping_s1_ppo",
+      "games": 2000,
+      "wins": 768,
+      "draws": 0,
+      "losses": 1232,
+      "win_rate": 0.384,
+      "ci95": [
+        0.3629260920423181,
+        0.4055186792410009
+      ],
+      "seat0_win_rate": 0.448
+    },
+    {
+      "agent": "heldout_abomasnow_gbdt",
+      "opponent": "ppo_prize_shaping_s1_ppo_c14",
+      "games": 2000,
+      "wins": 805,
+      "draws": 0,
+      "losses": 1195,
+      "win_rate": 0.4025,
+      "ci95": [
+        0.3812139187183383,
+        0.4241599192137617
+      ],
+      "seat0_win_rate": 0.477
+    },
+    {
+      "agent": "heldout_dragapult_gbdt",
+      "opponent": "ppo_prize_shaping_s1_ppo",
+      "games": 2000,
+      "wins": 585,
+      "draws": 2,
+      "losses": 1413,
+      "win_rate": 0.293,
+      "ci95": [
+        0.27346470064105305,
+        0.3133289860455592
+      ],
+      "seat0_win_rate": 0.298
+    },
+    {
+      "agent": "heldout_dragapult_gbdt",
+      "opponent": "ppo_prize_shaping_s1_ppo_c14",
+      "games": 2000,
+      "wins": 657,
+      "draws": 3,
+      "losses": 1340,
+      "win_rate": 0.32925,
+      "ci95": [
+        0.30899842864806076,
+        0.3501562670125144
+      ],
+      "seat0_win_rate": 0.327
+    },
+    {
+      "agent": "heldout_iono_gbdt",
+      "opponent": "ppo_prize_shaping_s1_ppo",
+      "games": 2000,
+      "wins": 323,
+      "draws": 0,
+      "losses": 1677,
+      "win_rate": 0.1615,
+      "ci95": [
+        0.14602340925738067,
+        0.1782744793581666
+      ],
+      "seat0_win_rate": 0.16
+    },
+    {
+      "agent": "heldout_iono_gbdt",
+      "opponent": "ppo_prize_shaping_s1_ppo_c14",
+      "games": 2000,
+      "wins": 365,
+      "draws": 0,
+      "losses": 1635,
+      "win_rate": 0.1825,
+      "ci95": [
+        0.1661855509308827,
+        0.20003181874544304
+      ],
+      "seat0_win_rate": 0.186
+    },
+    {
+      "agent": "iono_rule",
+      "opponent": "ppo_prize_shaping_s1_ppo",
+      "games": 2000,
+      "wins": 415,
+      "draws": 0,
+      "losses": 1585,
+      "win_rate": 0.2075,
+      "ci95": [
+        0.19029639775636922,
+        0.22582511603993086
+      ],
+      "seat0_win_rate": 0.198
+    },
+    {
+      "agent": "iono_rule",
+      "opponent": "ppo_prize_shaping_s1_ppo_c14",
+      "games": 2000,
+      "wins": 439,
+      "draws": 0,
+      "losses": 1561,
+      "win_rate": 0.2195,
+      "ci95": [
+        0.2019068583842259,
+        0.23816864458966186
+      ],
+      "seat0_win_rate": 0.226
+    },
+    {
+      "agent": "lucario_rule",
+      "opponent": "ppo_prize_shaping_s1_ppo",
+      "games": 2000,
+      "wins": 758,
+      "draws": 0,
+      "losses": 1242,
+      "win_rate": 0.379,
+      "ci95": [
+        0.35798897963265497,
+        0.40047496282666917
+      ],
+      "seat0_win_rate": 0.353
+    },
+    {
+      "agent": "lucario_rule",
+      "opponent": "ppo_prize_shaping_s1_ppo_c14",
+      "games": 2000,
+      "wins": 786,
+      "draws": 2,
+      "losses": 1212,
+      "win_rate": 0.3935,
+      "ci95": [
+        0.3723131314498204,
+        0.4150952145990889
+      ],
+      "seat0_win_rate": 0.359
+    },
+    {
+      "agent": "ppo_prize_shaping_s1_ppo",
+      "opponent": "abomasnow_rule",
+      "games": 2000,
+      "wins": 1158,
+      "draws": 0,
+      "losses": 842,
+      "win_rate": 0.579,
+      "ci95": [
+        0.557230555041883,
+        0.6004665403772358
+      ],
+      "seat0_win_rate": 0.646
+    },
+    {
+      "agent": "ppo_prize_shaping_s1_ppo",
+      "opponent": "b0_gbdt",
+      "games": 2000,
+      "wins": 1366,
+      "draws": 2,
+      "losses": 632,
+      "win_rate": 0.6835,
+      "ci95": [
+        0.6627803544930936,
+        0.7035160633475183
+      ],
+      "seat0_win_rate": 0.6545
+    },
+    {
+      "agent": "ppo_prize_shaping_s1_ppo",
+      "opponent": "b0_ppo",
+      "games": 2000,
+      "wins": 1214,
+      "draws": 4,
+      "losses": 782,
+      "win_rate": 0.608,
+      "ci95": [
+        0.5864163049391474,
+        0.6291695976591417
+      ],
+      "seat0_win_rate": 0.5965
+    },
+    {
+      "agent": "ppo_prize_shaping_s1_ppo",
+      "opponent": "b0_transformer",
+      "games": 2000,
+      "wins": 1425,
+      "draws": 3,
+      "losses": 572,
+      "win_rate": 0.71325,
+      "ci95": [
+        0.6930355053566859,
+        0.7326468439866956
+      ],
+      "seat0_win_rate": 0.6895
+    },
+    {
+      "agent": "ppo_prize_shaping_s1_ppo",
+      "opponent": "dragapult_rule",
+      "games": 2000,
+      "wins": 1146,
+      "draws": 1,
+      "losses": 853,
+      "win_rate": 0.57325,
+      "ci95": [
+        0.5514528699537092,
+        0.5947662723178156
+      ],
+      "seat0_win_rate": 0.5625
+    },
+    {
+      "agent": "ppo_prize_shaping_s1_ppo",
+      "opponent": "heldout_abomasnow_gbdt",
+      "games": 2000,
+      "wins": 1232,
+      "draws": 0,
+      "losses": 768,
+      "win_rate": 0.616,
+      "ci95": [
+        0.5944813207589992,
+        0.6370739079576819
+      ],
+      "seat0_win_rate": 0.68
+    },
+    {
+      "agent": "ppo_prize_shaping_s1_ppo",
+      "opponent": "heldout_dragapult_gbdt",
+      "games": 2000,
+      "wins": 1413,
+      "draws": 2,
+      "losses": 585,
+      "win_rate": 0.707,
+      "ci95": [
+        0.6866710139544407,
+        0.7265352993589469
+      ],
+      "seat0_win_rate": 0.712
+    },
+    {
+      "agent": "ppo_prize_shaping_s1_ppo",
+      "opponent": "heldout_iono_gbdt",
+      "games": 2000,
+      "wins": 1677,
+      "draws": 0,
+      "losses": 323,
+      "win_rate": 0.8385,
+      "ci95": [
+        0.8217255206418335,
+        0.8539765907426193
+      ],
+      "seat0_win_rate": 0.837
+    },
+    {
+      "agent": "ppo_prize_shaping_s1_ppo",
+      "opponent": "iono_rule",
+      "games": 2000,
+      "wins": 1585,
+      "draws": 0,
+      "losses": 415,
+      "win_rate": 0.7925,
+      "ci95": [
+        0.7741748839600691,
+        0.8097036022436308
+      ],
+      "seat0_win_rate": 0.783
+    },
+    {
+      "agent": "ppo_prize_shaping_s1_ppo",
+      "opponent": "lucario_rule",
+      "games": 2000,
+      "wins": 1242,
+      "draws": 0,
+      "losses": 758,
+      "win_rate": 0.621,
+      "ci95": [
+        0.5995250371733308,
+        0.6420110203673451
+      ],
+      "seat0_win_rate": 0.595
+    },
+    {
+      "agent": "ppo_prize_shaping_s1_ppo",
+      "opponent": "ppo_prize_shaping_s1_ppo_c14",
+      "games": 2000,
+      "wins": 1047,
+      "draws": 2,
+      "losses": 951,
+      "win_rate": 0.524,
+      "ci95": [
+        0.5020867246621958,
+        0.5458212536929796
+      ],
+      "seat0_win_rate": 0.5025
+    },
+    {
+      "agent": "ppo_prize_shaping_s1_ppo_c14",
+      "opponent": "abomasnow_rule",
+      "games": 2000,
+      "wins": 1127,
+      "draws": 0,
+      "losses": 873,
+      "win_rate": 0.5635,
+      "ci95": [
+        0.5416627404143679,
+        0.5850937856503671
+      ],
+      "seat0_win_rate": 0.649
+    },
+    {
+      "agent": "ppo_prize_shaping_s1_ppo_c14",
+      "opponent": "b0_gbdt",
+      "games": 2000,
+      "wins": 1318,
+      "draws": 4,
+      "losses": 678,
+      "win_rate": 0.66,
+      "ci95": [
+        0.6389497012614651,
+        0.6804368211063709
+      ],
+      "seat0_win_rate": 0.633
+    },
+    {
+      "agent": "ppo_prize_shaping_s1_ppo_c14",
+      "opponent": "b0_ppo",
+      "games": 2000,
+      "wins": 1146,
+      "draws": 4,
+      "losses": 850,
+      "win_rate": 0.574,
+      "ci95": [
+        0.5522063114271261,
+        0.5955099551679979
+      ],
+      "seat0_win_rate": 0.544
+    },
+    {
+      "agent": "ppo_prize_shaping_s1_ppo_c14",
+      "opponent": "b0_transformer",
+      "games": 2000,
+      "wins": 1365,
+      "draws": 0,
+      "losses": 635,
+      "win_rate": 0.6825,
+      "ci95": [
+        0.6617650870672421,
+        0.7025351650085706
+      ],
+      "seat0_win_rate": 0.655
+    },
+    {
+      "agent": "ppo_prize_shaping_s1_ppo_c14",
+      "opponent": "dragapult_rule",
+      "games": 2000,
+      "wins": 1121,
+      "draws": 0,
+      "losses": 879,
+      "win_rate": 0.5605,
+      "ci95": [
+        0.5386521087371636,
+        0.5821159200331743
+      ],
+      "seat0_win_rate": 0.549
+    },
+    {
+      "agent": "ppo_prize_shaping_s1_ppo_c14",
+      "opponent": "heldout_abomasnow_gbdt",
+      "games": 2000,
+      "wins": 1195,
+      "draws": 0,
+      "losses": 805,
+      "win_rate": 0.5975,
+      "ci95": [
+        0.5758400807862383,
+        0.6187860812816617
+      ],
+      "seat0_win_rate": 0.672
+    },
+    {
+      "agent": "ppo_prize_shaping_s1_ppo_c14",
+      "opponent": "heldout_dragapult_gbdt",
+      "games": 2000,
+      "wins": 1340,
+      "draws": 3,
+      "losses": 657,
+      "win_rate": 0.67075,
+      "ci95": [
+        0.6498437329874855,
+        0.6910015713519393
+      ],
+      "seat0_win_rate": 0.6685
+    },
+    {
+      "agent": "ppo_prize_shaping_s1_ppo_c14",
+      "opponent": "heldout_iono_gbdt",
+      "games": 2000,
+      "wins": 1635,
+      "draws": 0,
+      "losses": 365,
+      "win_rate": 0.8175,
+      "ci95": [
+        0.799968181254557,
+        0.8338144490691174
+      ],
+      "seat0_win_rate": 0.821
+    },
+    {
+      "agent": "ppo_prize_shaping_s1_ppo_c14",
+      "opponent": "iono_rule",
+      "games": 2000,
+      "wins": 1561,
+      "draws": 0,
+      "losses": 439,
+      "win_rate": 0.7805,
+      "ci95": [
+        0.7618313554103381,
+        0.798093141615774
+      ],
+      "seat0_win_rate": 0.787
+    },
+    {
+      "agent": "ppo_prize_shaping_s1_ppo_c14",
+      "opponent": "lucario_rule",
+      "games": 2000,
+      "wins": 1212,
+      "draws": 2,
+      "losses": 786,
+      "win_rate": 0.6065,
+      "ci95": [
+        0.5849047854009112,
+        0.6276868685501796
+      ],
+      "seat0_win_rate": 0.572
+    },
+    {
+      "agent": "ppo_prize_shaping_s1_ppo_c14",
+      "opponent": "ppo_prize_shaping_s1_ppo",
+      "games": 2000,
+      "wins": 951,
+      "draws": 2,
+      "losses": 1047,
+      "win_rate": 0.476,
+      "ci95": [
+        0.4541787463070204,
+        0.49791327533780416
+      ],
+      "seat0_win_rate": 0.4545
+    }
+  ],
+  "corpus_sha256": "7a6243fc4aa7d36d7c8779138d4653b9a27a46fc5b3db4c36c9aaf3522910de7"
+}
