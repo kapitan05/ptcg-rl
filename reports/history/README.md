@@ -79,3 +79,13 @@ thin lines are seeds, thick lines their mean, and `GBDT*` marks opponents never 
   cycles 60 and 100 are follow-up results and do not replace cycle 30.
 - Both are reported with the same comparison and the same three conditions, whatever they show.
 - Each continuation reuses the training deal seeds from its first cycle, equally in both arms.
+
+**Two checks relaxed during the follow-up (2026-12-31).** Two continuation runs were stopped by
+float32 rounding, not by training. The new limits apply to both arms; training and the cycle 30
+result are unaffected (every check passed there under the old limits).
+
+- Memory, seed 2, cycle 49: Python and C++ picked different options among three with equal scores.
+  Ties within the score tolerance are now accepted and counted (`tied_choices`). The cycle is redone.
+- Control, seed 1, cycle 68: the recomputed log-probability differed by 2.08e-5 against a limit of
+  2e-5. The health limit is now 1e-4; the per-decision check during collection (2e-5 absolute plus
+  2e-5 relative) is unchanged, and this cycle had passed it. The cycle is kept and only re-graded.

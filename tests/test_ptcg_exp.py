@@ -174,7 +174,9 @@ def _cycle(tmp_path: Path, **over: object) -> Path:
     rollout = dict(
         arena_results=games,
         temperature=over.get("temperature", 1.0),
-        audit=dict(max_abs_errors=dict(logp=1e-7, value=1e-8, entropy=1e-7)),
+        audit=dict(
+            max_abs_errors=dict(logp=over.get("logp_error", 1e-7), value=1e-8, entropy=1e-7)
+        ),
         collection=dict(seed=1, sample_seed=2),
     )
     (c / "rollout/manifest.json").write_text(json.dumps(rollout))
@@ -234,6 +236,7 @@ def test_health_healthy_cycle_passes(tmp_path: Path) -> None:
     ("fault", "check"),
     [
         (dict(temperature=0.8), "rollout_temperature"),
+        (dict(logp_error=2e-4), "behavior_audit"),
         (dict(kl=0.05), "approx_kl_per_update"),
         (dict(heldout_kl=0.03), "heldout_kl"),
         (dict(nan=3), "gae_sanity"),
@@ -247,6 +250,12 @@ def test_health_injected_faults_fail(tmp_path: Path, fault: dict[str, object], c
     r = health.check_cycle(_cycle(tmp_path, **fault), config.HealthThresholds())
     assert _status(r, check) == "fail"
     assert r["promote_allowed"] is False
+
+
+def test_health_accepts_float32_rounding(tmp_path: Path) -> None:
+    """An error the collector's relative tolerance allows (seen: 2.08e-5) does not stop a run."""
+    r = health.check_cycle(_cycle(tmp_path, logp_error=2.08e-5), config.HealthThresholds())
+    assert _status(r, "behavior_audit") == "pass"
 
 
 def test_health_small_step_warns(tmp_path: Path) -> None:

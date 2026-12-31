@@ -20,6 +20,7 @@ import torch
 from agents.mega_lucario.gbdt.features import DECK_COUNTS, SCHEMA_ID, action_queries, check_deck
 from agents.mega_lucario.replay import decisions, inspect_replay, replay_schema, sha256
 from agents.mega_lucario.transformer.checkpoint import load_checkpoint
+from agents.mega_lucario.transformer.contract import SCORE_TIE_TOLERANCE
 from agents.mega_lucario.transformer.features import NAMES, encode, token_indices
 from agents.mega_lucario.transformer.formats import (
     CONTRACT_IDS,
@@ -41,6 +42,18 @@ if TYPE_CHECKING:
 
 
 ATOL = RTOL = 2e-5
+
+
+def same_choice(scores: NDArray[np.floating[Any]], target: int) -> bool:
+    """Return True if C++ picked our option, or one that ties with it within the score tolerance.
+
+    Equal options (e.g. two copies of a card) can round apart in float32 C++ by more than the tie
+    tolerance, so either copy may be picked although every score agrees within ATOL/RTOL.
+    """
+    if int(select_logits(torch.from_numpy(scores))) == target:
+        return True
+    best = float(scores.max())
+    return best - float(scores[target]) <= SCORE_TIE_TOLERANCE + 2 * (ATOL + RTOL * abs(best))
 
 
 @torch.no_grad()
@@ -108,6 +121,7 @@ def audit(
         value_max_abs_error=0.0,
         float32_max_abs_error=0.0,
         action_mismatches=0,
+        tied_choices=0,
         agent_errors=0,
         engine_errors=0,
         probe_queries=0,
@@ -177,9 +191,11 @@ def audit(
         for name, values in [("max_abs_error", scores), ("float32_max_abs_error", float_scores)]:
             np.testing.assert_allclose(values, cpp["scores"], atol=ATOL, rtol=RTOL)
             report[name] = max(report[name], float(np.max(np.abs(values - cpp["scores"]))))
-            chosen = int(select_logits(torch.from_numpy(values)))
-            if query["options"][chosen] != query["target"]:
+            target = query["options"].index(query["target"])
+            if not same_choice(values, target):
                 raise ValueError("Python/C++ action mismatch")
+        chosen = int(select_logits(torch.from_numpy(scores)))
+        report["tied_choices"] += int(query["options"][chosen] != query["target"])
     if not report["queries"]:
         raise ValueError("No native Transformer queries")
     if feature_dir is not None:

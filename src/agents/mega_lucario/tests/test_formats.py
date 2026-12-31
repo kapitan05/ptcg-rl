@@ -6,11 +6,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import numpy as np
 import torch
 
 from agents.mega_lucario.transformer import formats
 from agents.mega_lucario.transformer.features import DECK_COUNTS, NAMES
 from agents.mega_lucario.transformer.model import ARCHITECTURE, ObservationTransformer
+from agents.mega_lucario.transformer.scripts.audit import same_choice
 from agents.mega_lucario.transformer.scripts.export import export
 
 
@@ -58,6 +60,16 @@ class FormatsTest(unittest.TestCase):
         foreign.write_bytes(b"something else")
         with self.assertRaises(ValueError):
             formats.binary_agent(foreign)
+
+
+class SameChoiceTest(unittest.TestCase):
+    """The audit accepts another copy of an equal option, not a worse one."""
+
+    def test_only_ties_are_accepted(self) -> None:
+        """Options 0 and 2 tie; 1 is far worse and 3 is slightly but clearly worse."""
+        scores = np.array([-0.705, -5.968, -0.705, -0.7052])
+        accepted = [same_choice(scores, i) for i in range(4)]
+        self.assertEqual(accepted, [True, False, True, False])
 
 
 if __name__ == "__main__":
