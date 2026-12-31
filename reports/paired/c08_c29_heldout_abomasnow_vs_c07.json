@@ -1,0 +1,114 @@
+{
+ "seeds": [
+  {
+   "candidate": "ppo_other_deck_pool_s0_ppo",
+   "pooled": {
+    "diff": -0.01475,
+    "ci95": [
+     -0.0359290765282931,
+     0.0064290765282931026
+    ],
+    "se": 0.01080565128994546,
+    "candidate": 0.614,
+    "baseline": 0.62875,
+    "verdict": "no detectable difference"
+   },
+   "regressions": [],
+   "opponents": {
+    "heldout_abomasnow_gbdt": {
+     "games": 2000,
+     "candidate": 0.614,
+     "baseline": 0.62875,
+     "diff": -0.01475,
+     "ci95": [
+      -0.0359290765282931,
+      0.0064290765282931026
+     ],
+     "se": 0.01080565128994546,
+     "sd_diff": 0.48324341650952674,
+     "unpaired_se": 0.015336678869624936
+    }
+   },
+   "seed": 0,
+   "head_to_head": null
+  },
+  {
+   "candidate": "ppo_other_deck_pool_s1_ppo",
+   "pooled": {
+    "diff": 0.05025,
+    "ci95": [
+     0.024911093353401727,
+     0.07558890664659829
+    ],
+    "se": 0.012928013595203203,
+    "candidate": 0.6145,
+    "baseline": 0.56425,
+    "verdict": "better"
+   },
+   "regressions": [],
+   "opponents": {
+    "heldout_abomasnow_gbdt": {
+     "games": 2000,
+     "candidate": 0.6145,
+     "baseline": 0.56425,
+     "diff": 0.05025,
+     "ci95": [
+      0.024911093353401727,
+      0.07558890664659829
+     ],
+     "se": 0.012928013595203203,
+     "sd_diff": 0.5781583442583162,
+     "unpaired_se": 0.015536436005403555
+    }
+   },
+   "seed": 1,
+   "head_to_head": null
+  },
+  {
+   "candidate": "ppo_other_deck_pool_s2_ppo",
+   "pooled": {
+    "diff": 0.0095,
+    "ci95": [
+     -0.011588248028284643,
+     0.030588248028284644
+    ],
+    "se": 0.010759310218512574,
+    "candidate": 0.624,
+    "baseline": 0.6145,
+    "verdict": "no detectable difference"
+   },
+   "regressions": [],
+   "opponents": {
+    "heldout_abomasnow_gbdt": {
+     "games": 2000,
+     "candidate": 0.624,
+     "baseline": 0.6145,
+     "diff": 0.0095,
+     "ci95": [
+      -0.011588248028284643,
+      0.030588248028284644
+     ],
+     "se": 0.010759310218512574,
+     "sd_diff": 0.4811709807920446,
+     "unpaired_se": 0.015354376411954996
+    }
+   },
+   "seed": 2,
+   "head_to_head": null
+  }
+ ],
+ "overall": {
+  "seeds": 3,
+  "diff": 0.015000000000000001,
+  "ci95": [
+   -0.06660351437068035,
+   0.09660351437068035
+  ],
+  "ci95_deals": [
+   0.0019389141274174931,
+   0.02806108587258251
+  ],
+  "seed_sd": 0.03284718404977815,
+  "verdict": "no detectable difference"
+ }
+}

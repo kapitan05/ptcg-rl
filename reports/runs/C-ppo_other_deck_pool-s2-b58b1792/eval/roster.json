@@ -1,0 +1,46 @@
+{
+  "lucario_rule": {
+    "agent": "mega_lucario"
+  },
+  "dragapult_rule": {
+    "agent": "dragapult"
+  },
+  "iono_rule": {
+    "agent": "iono"
+  },
+  "abomasnow_rule": {
+    "agent": "mega_abomasnow"
+  },
+  "ppo_other_deck_pool_s2_ppo": {
+    "agent": "mega_lucario_transformer",
+    "model": "runs/C-ppo_other_deck_pool-s2-b58b1792/ppo/cycle-029/models/model.bin"
+  },
+  "ppo_other_deck_pool_s2_ppo_c14": {
+    "agent": "mega_lucario_transformer",
+    "model": "runs/C-ppo_other_deck_pool-s2-b58b1792/ppo/cycle-014/models/model.bin"
+  },
+  "b0_gbdt": {
+    "agent": "mega_lucario_gbdt",
+    "model": "baselines/b0/gbdt/model.gbdt"
+  },
+  "b0_transformer": {
+    "agent": "mega_lucario_transformer",
+    "model": "baselines/b0/s2/transformer/model.bin"
+  },
+  "b0_ppo": {
+    "agent": "mega_lucario_transformer",
+    "model": "baselines/b0/s2/ppo/model.bin"
+  },
+  "heldout_dragapult_gbdt": {
+    "agent": "dragapult_gbdt",
+    "model": "baselines/b0/opponents/dragapult/model.gbdt"
+  },
+  "heldout_iono_gbdt": {
+    "agent": "iono_gbdt",
+    "model": "baselines/b0/opponents/iono/model.gbdt"
+  },
+  "heldout_abomasnow_gbdt": {
+    "agent": "mega_abomasnow_gbdt",
+    "model": "baselines/b0/opponents/mega_abomasnow/model.gbdt"
+  }
+}

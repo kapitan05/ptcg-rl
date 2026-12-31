@@ -1,0 +1,169 @@
+{
+ "config": {
+  "learning_rate": 3e-05,
+  "gamma": 1.0,
+  "gae_lambda": 0.99,
+  "clip": 0.2,
+  "value_clip": 0.2,
+  "value_coefficient": 0.25,
+  "entropy_coefficient": 0.01,
+  "weight_decay": 0.0001,
+  "max_grad_norm": 0.5,
+  "batch_size": 1024,
+  "updates": 128,
+  "holdout_decisions": 10000,
+  "micro_batch_size": 128,
+  "device": "cpu",
+  "cpu_threads": 16,
+  "audit_threads": 8,
+  "reaudit": false,
+  "kl_target": 0.004,
+  "kl_early_stop": 2.0,
+  "seed": 865546,
+  "epochs": 1,
+  "advantage_normalization": "training decisions only, population std",
+  "value_target": "GAE return",
+  "value_loss": "51-bin interpolated cross entropy + clipped expectation MSE",
+  "entropy": "sum along sampled prefix path"
+ },
+ "heldout_global_approximate_kl": 0.002175991438757842,
+ "heldout_sampled_forward_kl": 0.0026404565621728354,
+ "holdout_decisions": 10000,
+ "holdout_indices_sha256": "1bd7e200de70de585712d8b8fd7536101778624280bbee183e7b325000a17db0",
+ "holdout_selection": "uniform linspace in episode-step order; excluded from optimizer",
+ "training_decisions": 365415,
+ "behavior_sha256": "a5025c31bc95f1167f9b51b0a58ae1b4a0fcb12aa5ff23bfa68dcc8ebcbdb8bd",
+ "rollout_sha256": "e8fbb1661db2a9d8b3bffdaaecb44a9853ba6fa08fadefdf12016c4252b1bcf0",
+ "audit": {
+  "max_abs_errors": {
+   "logp": 3.404588770905548e-06,
+   "value": 1.6593928323233031e-06,
+   "entropy": 3.749093120175573e-06
+  },
+  "atol": 2e-05,
+  "rtol": 2e-05,
+  "decisions": 2048,
+  "threads": 8,
+  "sampled": true,
+  "selection": "evenly spaced over decisions in rollout order",
+  "source": "rollout manifest"
+ },
+ "updates": 128,
+ "decisions_used": 131072,
+ "decisions_available": 375415,
+ "parameter_delta_l2": 0.22486855375175596,
+ "optimizer_resumed": true,
+ "mean_metrics": {
+  "loss": 0.5746780050394591,
+  "policy_loss": 0.0014781897477860184,
+  "value_loss": 0.184258313740429,
+  "entropy": 0.5706241552252322,
+  "approximate_kl": 0.0018773883638328569,
+  "clip_fraction": 0.02114105224609375,
+  "ratio_min": 0.7282913016169914,
+  "ratio_max": 1.3421625689370558,
+  "ratio_p01": 0.8322865346563049,
+  "ratio_p99": 1.1840430862503126,
+  "distribution_loss": 2.131365915760398,
+  "gradient_norm": 1.2176030720584095,
+  "update_ratio": 7.582298370601402e-05
+ },
+ "last_metrics": {
+  "loss": 0.5418566279113293,
+  "policy_loss": -0.020634214393794537,
+  "value_loss": 0.17945766262710094,
+  "entropy": 0.5653167441487312,
+  "approximate_kl": 0.0016439084211015143,
+  "clip_fraction": 0.021484375,
+  "ratio_min": 0.763482429087162,
+  "ratio_max": 1.3056710213422775,
+  "ratio_p01": 0.8426177650690079,
+  "ratio_p99": 1.2085325419902802,
+  "distribution_loss": 2.0931183844804764,
+  "gradient_norm": 0.9053527116775513,
+  "update_ratio": 7.658718665148393e-05
+ },
+ "early_stopped": false,
+ "health_inputs": {
+  "raw_advantage": {
+   "mean": 0.011457402476331993,
+   "std": 0.606687581086841,
+   "nonfinite": 0
+  },
+  "return_range": [
+   -1.0,
+   1.0
+  ],
+  "explained_variance_before": 0.45067355071973647,
+  "explained_variance_after_heldout": 0.45574068707064797,
+  "value_ece_heldout": 0.017557766940338303,
+  "entropy_behavior_heldout": 0.5677890749580581,
+  "entropy_updated_heldout": 0.579304816374772
+ },
+ "opponent_distribution": {
+  "opponents": [
+   "mega_lucario",
+   "dragapult",
+   "iono",
+   "mega_abomasnow",
+   "mega_lucario_gbdt",
+   "self"
+  ],
+  "games_per_opponent": null,
+  "total_games": 5000,
+  "opponent_weights": {
+   "mega_lucario": 1.0,
+   "dragapult": 1.0,
+   "iono": 1.0,
+   "mega_abomasnow": 1.0,
+   "mega_lucario_gbdt": 1.0,
+   "self": 1.0
+  },
+  "opponent_agents": {},
+  "allocated_games": {
+   "mega_lucario": 834,
+   "dragapult": 834,
+   "iono": 834,
+   "mega_abomasnow": 834,
+   "mega_lucario_gbdt": 832,
+   "self": 832
+  },
+  "fixed_model_sha256": {},
+  "game_fraction": {
+   "mega_lucario": 0.1668,
+   "dragapult": 0.1668,
+   "iono": 0.1668,
+   "mega_abomasnow": 0.1668,
+   "mega_lucario_gbdt": 0.1664,
+   "self": 0.1664
+  },
+  "seed": 1257788349,
+  "sample_seed": 307184290,
+  "temperature": 1.0,
+  "workers": 16,
+  "extract_workers": 16,
+  "rollout_chunk_games": 64,
+  "audit_threads": 8,
+  "audit_decisions": 2048,
+  "gbdt_model_sha256": "d467ec54f7a6051fee07f50651e979ffb164c38a72d5ac1f0fc6ddc23f0632da",
+  "reward": {
+   "win": 1.0,
+   "draw": 0.0,
+   "loss": -1.0,
+   "intermediate": 0.0
+  },
+  "prize_reward": 0.0,
+  "timestep": "one learner decision, sum prefix logp; terminal-only reward"
+ },
+ "hardware": "CPU",
+ "timings": {
+  "load": 0.09975985693745315,
+  "audit": 1.835986040532589e-06,
+  "gae": 0.07100942602846771,
+  "setup": 2.0648493920452893,
+  "gather": 1.9564587540226057,
+  "updates": 63.12224637798499,
+  "heldout": 1.3186063069151714
+ },
+ "checkpoint_sha256": "4ce5b4455d86a03fe0859a12df5b981cee0f3ec8a01bbb1060347d6833946ca9"
+}

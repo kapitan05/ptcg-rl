@@ -30,8 +30,10 @@ ARMS: dict[str, tuple[str, str, int]] = {
     "C-ppo_league_pfsp": ("C/05", "C/05 league + PFSP", 12),
     "C-ppo_league": ("C/04", "C/04 snapshot league", 12),
     "C-ppo_control_100": ("C/07", "C/07 control (+100c)", 18),
+    "C-ppo_other_deck_pool_100": ("C/08b", "C/08b other-deck pool (+100c)", 18),
     "C-ppo_other_deck_pool": ("C/08", "C/08 other-deck pool", 18),
     "C-ppo_prize_shaping": ("C/09", "C/09 prize shaping", 18),
+    "C-ppo_abomasnow_expert": ("C/10b", "C/10b Abomasnow expert", 118),
     "C-ppo_dragapult_expert": ("C/10", "C/10 Dragapult expert", 118),
     "C-critic_value_weight": ("C/02", "C/02 critic weight 1.0", 0),
     "A-distill_ppo_smoke": ("A/02", "A/02 distilled Transformer", 0),
@@ -100,6 +102,8 @@ def _own(agent: str, run: str) -> tuple[str, str, int | None] | None:
     arm = _arm(run)
     if arm is None:
         return None
+    if agent in ("b0_ppo", "b0_gbdt", "b0_transformer"):
+        return None
     if m := re.search(r"_ppo_c(\d+)$", agent):
         return arm[0], arm[1], int(m.group(1))
     if (agent.endswith("_ppo") and arm[0] != "A/02") or (
@@ -110,11 +114,13 @@ def _own(agent: str, run: str) -> tuple[str, str, int | None] | None:
 
 
 def _role(agent: str) -> str:
-    if agent in ("start_transformer", "a02_transformer"):
+    if agent in ("start_transformer", "a02_transformer", "b0_transformer"):
         return "start"
     if agent == "c01_final":
         return "C/01 final"
-    if agent.startswith("gbdt_"):
+    if agent == "b0_ppo":
+        return "B0 PPO"
+    if agent.startswith("gbdt_") or agent == "b0_gbdt":
         return "teacher"
     if agent.startswith("heldout_"):
         return "held-out"
@@ -140,11 +146,15 @@ def export(runs_dir: Path, out: Path) -> dict[str, int]:
             )
             experiment, arm_label, start = _arm(run) or fallback
             cycles_file = run_dir / "ppo/cycles.json"
-            final_cycle = (
-                start + int(json.loads(cycles_file.read_text())[-1]["cycle"])
-                if cycles_file.exists()
-                else None
-            )
+            if cycles_file.exists():
+                final_cycle: int | None = start + int(
+                    json.loads(cycles_file.read_text())[-1]["cycle"]
+                )
+            elif (run_dir / "ppo").exists():
+                cnums = [int(p.name.split("-")[1]) for p in (run_dir / "ppo").glob("cycle-*")]
+                final_cycle = start + max(cnums) if cnums else None
+            else:
+                final_cycle = None
             for r in s["ratings"]:
                 own = _own(r["agent"], run)
                 role, cycle = _role(r["agent"]), None
@@ -156,6 +166,8 @@ def export(runs_dir: Path, out: Path) -> dict[str, int]:
                     experiment_r, arm_r = experiment, arm_label
                     if r["agent"] == "c01_final":
                         cycle = 11
+                    elif r["agent"] == "b0_ppo":
+                        cycle = 17
                     elif role == "start":
                         cycle = -1
                 ratings.append(

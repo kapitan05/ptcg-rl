@@ -1,0 +1,16 @@
+{
+  "opponents": [
+    "dragapult",
+    "dragapult_gbdt"
+  ],
+  "weights": {
+    "dragapult": 1.0,
+    "dragapult_gbdt": 1.0
+  },
+  "models": {
+    "dragapult_gbdt": "baselines/b0/opponents/dragapult/model.gbdt"
+  },
+  "agents": {
+    "dragapult_gbdt": "dragapult_gbdt"
+  }
+}
