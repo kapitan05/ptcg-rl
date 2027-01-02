@@ -108,3 +108,22 @@ above 0, but it is one of eight checkpoints looked at and does not count as a su
 
 Exploratory: the largest mean difference is again against the held-out Dragapult GBDT (+2.5: +5.2, -0.3,
 +2.6), but seed 1 does not show it.
+
+## Follow-up result at cycle 100 (2027-01-02)
+
+**No detectable difference: -0.2 pp, 95% interval [-2.7, +2.3]** (3 seeds; mean win rate 75.4% with
+memory, 75.6% control). Condition 1 is not met. Condition 2 is not met either: seed 1 is worse against
+`dragapult_rule` (-3.2 [-5.5, -0.9]), `abomasnow_rule` (-2.7 [-4.9, -0.5]) and the held-out Abomasnow
+GBDT (-2.6 [-4.9, -0.3]). No unresolved health failure; see the relaxed checks above.
+
+| Seed | With memory | Control | Difference (deal-level interval) |
+|---|---|---|---|
+| 0 | 75.8% | 75.3% | +0.5 [-0.1, +1.2] |
+| 1 | 74.5% | 75.9% | -1.4 [-2.1, -0.6] |
+| 2 | 75.7% | 75.5% | +0.2 [-0.5, +0.9] |
+
+Learning curve: cycle 80 +0.1 [-2.7, +2.9]. The point estimate falls from about +1 pp at cycles 12-50
+to about 0 at cycles 80-100, but the intervals overlap, so this trend is not established.
+
+Exploratory: the held-out Dragapult GBDT again has the largest positive mean difference (+2.0: +3.9,
+-0.2, +2.4), and seed 1 again does not show it.

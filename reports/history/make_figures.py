@@ -186,7 +186,7 @@ def main() -> None:
     """Draw every figure whose data is available."""
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--curves", type=Path, default=HERE / "curves.csv")
-    p.add_argument("--max-cycle", type=int, default=60, help="Last cycle all seeds have finished")
+    p.add_argument("--max-cycle", type=int, default=100, help="Last cycle all seeds have finished")
     p.add_argument("--out", type=Path, default=HERE / "figures")
     a = p.parse_args()
     plt.rcParams.update(STYLE)
