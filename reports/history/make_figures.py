@@ -2,7 +2,7 @@
 
     .venv/bin/python reports/history/make_figures.py
 
-Reads results_c30.csv (printed by ptcg_exp.compare vs) and, when present, curves.csv
+Reads results_c30.csv and results_c100.csv (printed by ptcg_exp.compare vs) and, when present, curves.csv
 (collect_curves.py). Figures carry no titles: put the message in the caption.
 """
 
@@ -148,6 +148,9 @@ def curve_figures(rows: Rows, out: Path) -> None:
 def final_figures(rows: Rows, cycle: int, out: Path) -> None:
     """Differences at one checkpoint: per seed and in total, and per opponent."""
     data = {(r["seed"], r["opponent"]): r for r in rows}
+    left = min(float(r["ci95_lo"]) for r in rows if r["opponent"] == "pooled")
+    right = max(float(r["ci95_hi"]) for r in rows if r["opponent"] == "pooled")
+    span = right - left
     fig, ax = plt.subplots(figsize=(COLUMN, 1.6), layout="constrained")
     for y, seed in enumerate((*SEEDS, "all")):
         d, lo, hi = (float(data[(seed, "pooled")][k]) for k in ("diff_pp", "ci95_lo", "ci95_hi"))
@@ -155,10 +158,18 @@ def final_figures(rows: Rows, cycle: int, out: Path) -> None:
         color = MEMORY if total else CONTROL
         ax.plot([lo, hi], [y, y], color=color, lw=2 if total else 1.2)
         ax.plot(d, y, "D" if total else "o", color=color, ms=5.5, mec="white", mew=0.6)
-        ax.text(2.05, y, f"{d:+.1f}", va="center", weight="bold" if total else "normal")
+        # White box: a grid line may run behind the number.
+        ax.text(
+            right + 0.08 * span,
+            y,
+            f"{d:+.1f}".replace("-", "\N{MINUS SIGN}"),
+            va="center",
+            weight="bold" if total else "normal",
+            bbox=dict(facecolor="white", edgecolor="none", pad=1),
+        )
     ax.set_yticks(range(4), ["Seed 0", "Seed 1", "Seed 2", "All seeds"])
     ax.set_ylim(3.5, -0.5)
-    ax.set_xlim(-0.3, 2.3)
+    ax.set_xlim(left - 0.16 * span, right + 0.21 * span)
     ax.axvline(0, color=MUTED, lw=0.8)
     ax.grid(axis="x")
     ax.set_xlabel("Win rate, with minus without history (pp)")
@@ -190,8 +201,9 @@ def main() -> None:
     p.add_argument("--out", type=Path, default=HERE / "figures")
     a = p.parse_args()
     plt.rcParams.update(STYLE)
-    with (HERE / "results_c30.csv").open() as f:
-        final_figures(list(csv.DictReader(f)), 30, a.out)
+    for cycle in (30, 100):
+        with (HERE / f"results_c{cycle}.csv").open() as f:
+            final_figures(list(csv.DictReader(f)), cycle, a.out)
     if a.curves.exists():
         with a.curves.open() as f:
             rows = [r for r in csv.DictReader(f) if int(r["cycle"]) <= a.max_cycle]

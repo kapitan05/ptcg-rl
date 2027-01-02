@@ -127,3 +127,5 @@ to about 0 at cycles 80-100, but the intervals overlap, so this trend is not est
 
 Exploratory: the held-out Dragapult GBDT again has the largest positive mean difference (+2.0: +3.9,
 -0.2, +2.4), and seed 1 again does not show it.
+
+Data: `results_c100.csv`; figures: `c100_overall` and `c100_per_opponent`.
