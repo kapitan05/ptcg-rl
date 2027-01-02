@@ -31,3 +31,11 @@ checkpoint_cycles,seed,diff_pp,ci95_lo,ci95_hi,ci_type
 60,1,-0.3,-1.0,+0.4,deal-level
 60,2,+0.7,+0.0,+1.4,deal-level
 60,all,+0.6,-1.6,+2.9,t over seeds (seed sd 0.9)
+80,0,+1.0,+0.4,+1.7,deal-level
+80,1,-1.0,-1.7,-0.4,deal-level
+80,2,+1.2,+0.5,+1.9,deal-level
+80,all,+0.4,-2.7,+3.5,t over seeds (seed sd 1.2)
+100,0,-0.5,-1.2,+0.1,deal-level
+100,1,+0.8,+0.1,+1.5,deal-level
+100,2,+1.6,+0.9,+2.2,deal-level
+100,all,+0.6,-2.0,+3.2,t over seeds (seed sd 1.1)

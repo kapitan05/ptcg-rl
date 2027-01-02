@@ -173,10 +173,10 @@ def write_csv(cps: list[int], diff: Diff, rates: Rates, out: Path) -> None:
 
 
 def chart_decks(diff: Diff, cps: list[int], out: Path) -> None:
-    """Overall and per-deck mean over seeds with its interval, at cycles 30 and 60."""
-    show = [c for c in (30, 60) if c in cps]
+    """Overall and per-deck mean over seeds with its interval, at cycles 30, 60 and 100."""
+    show = [c for c in (30, 60, 100) if c in cps]
     names = ["Overall"] + list(DECKS)
-    fig, axes = plt.subplots(1, len(show), figsize=(5.6 * len(show), 4.2), sharey=True)
+    fig, axes = plt.subplots(1, len(show), figsize=(4.8 * len(show), 4.2), sharey=True)
     for ax, c in zip(np.atleast_1d(axes), show):
         for i, n in enumerate(names):
             level, key = ("overall", "overall") if n == "Overall" else ("deck", n)
@@ -200,7 +200,7 @@ def chart_decks(diff: Diff, cps: list[int], out: Path) -> None:
         ax.axvline(0, color="#555", lw=1)
         ax.set_yticks(range(len(names)), names[::-1])
         ax.set_xlabel("hand head minus control (win-rate pp)")
-        ax.set_title(f"checkpoint at cycle {c} of 60")
+        ax.set_title(f"checkpoint at cycle {c}")
         style(ax, "x")
     handles = [
         plt.Line2D(
@@ -256,7 +256,7 @@ def chart_heatmap(diff: Diff, cps: list[int], out: Path) -> None:
             )
     ax.set_xticks(range(len(cps)), [str(c) for c in cps])
     ax.set_yticks(range(len(rows)), [r[0] for r in rows], fontsize=9)
-    ax.set_xlabel("checkpoint: PPO cycle within the 60-cycle training")
+    ax.set_xlabel("checkpoint: PPO cycle after B0 PPO")
     ax.set_title(
         "Mean of 3 seeds, hand head minus control (pp)    * = 95% interval over seeds excludes 0"
     )
@@ -291,10 +291,9 @@ def chart_multiples(diff: Diff, cps: list[int], out: Path) -> None:
             )
         ax.plot(cps, [s[0] for s in stats], color="#222", lw=2.4, marker="D", ms=5)
         ax.axhline(0, color="#555", lw=1)
-        ax.axvline(30, color="#ccc", lw=1, ls="--")
         ax.set_title(title, fontsize=11, loc="left")
         ax.set_ylim(ymin, ymax)
-        ax.set_xticks(cps)
+        ax.set_xticks([c for c in cps if c not in (12, 24)])
         style(ax)
     last = flat[-1]
     last.axis("off")
@@ -303,10 +302,9 @@ def chart_multiples(diff: Diff, cps: list[int], out: Path) -> None:
         plt.Rectangle((0, 0), 1, 1, color="#222", alpha=0.12, label="95% interval over seeds"),
     ]
     handles += [plt.Line2D([], [], color=SEED_COLORS[s], lw=1.4, label=f"seed {s}") for s in SEEDS]
-    handles += [plt.Line2D([], [], color="#ccc", ls="--", label="end of first 30-cycle run")]
     last.legend(handles=handles, loc="center left", frameon=False, fontsize=10)
     for ax in axes[1]:
-        ax.set_xlabel("checkpoint cycle (of 60)")
+        ax.set_xlabel("PPO cycle")
     for ax in axes[:, 0]:
         ax.set_ylabel("hand head minus control (pp)")
     fig.suptitle("Difference over training, per deck: all seeds", y=0.995)

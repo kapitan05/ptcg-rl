@@ -1,6 +1,6 @@
 """Hand-head vs PPO control: charts and summary CSVs from all_results.csv (made by collect_results.py).
 
-Every model was trained for 60 PPO cycles in total (two chained runs of 30); the checkpoint numbers are
+Every model was trained for 100 PPO cycles in total (chained runs of 30, 30 and 40); the checkpoint numbers are
 cycles of that training. Differences are hand head minus control in win-rate percentage points, paired by
 deal on arena_v1. Per-seed intervals are deal-level 95% CIs (training-seed noise excluded); the all-seeds
 interval is a t-interval over the 3 per-seed differences.
@@ -74,20 +74,16 @@ def chart_pooled(rows: list[dict[str, str]], out: Path) -> None:
             label="all 3 seeds (t-interval)" if is_all else f"seed {key} (deal-level CI)",
         )
     ax.axhline(0, color="#555", lw=1)
-    ax.axvline(30.2, color="#bbb", lw=1, ls="--")
-    ax.text(
-        30.6,
-        ax.get_ylim()[1] * 0.97,
-        "end of first 30-cycle run",
-        fontsize=8,
-        color="#777",
-        va="top",
-    )
     ax.set_xticks(cycles)
-    ax.set_xlabel("checkpoint: PPO cycle within the 60-cycle training (after B0 PPO)")
+    ax.set_xlabel("checkpoint: PPO cycle after B0 PPO")
     ax.set_ylabel("hand head minus control (win-rate pp)")
-    ax.set_title("Pooled over 8 opponents: no detectable difference at any checkpoint")
-    ax.legend(frameon=False, fontsize=9, loc="lower left")
+    none = all(
+        float(r["ci95_lo"]) <= 0 <= float(r["ci95_hi"]) for r in pooled if r["seed"] == "all"
+    )
+    ax.set_title(
+        "Pooled over 8 opponents" + (": no detectable difference at any checkpoint" if none else "")
+    )
+    ax.legend(frameon=False, fontsize=9, loc="lower right")
     style(ax)
     fig.tight_layout()
     fig.savefig(out / "pooled_by_cycles.png", dpi=170)
@@ -127,7 +123,7 @@ def chart_opponents(rows: list[dict[str, str]], cycles: int, out: Path) -> None:
     ax.axhline(0, color="#555", lw=1)
     ax.set_xticks(range(len(names)), [o.replace("_", "\n", 1) for o in names], fontsize=8)
     ax.set_ylabel("hand head minus control (win-rate pp)")
-    ax.set_title(f"Checkpoint at cycle {cycles} of 60, per opponent and seed (deal-level 95% CI)")
+    ax.set_title(f"Checkpoint at cycle {cycles}, per opponent and seed (deal-level 95% CI)")
     ax.legend(frameon=False, fontsize=9)
     style(ax)
     fig.tight_layout()
@@ -157,6 +153,6 @@ if __name__ == "__main__":
     data = load(a.csv)
     write_summaries(data, a.out)
     chart_pooled(data, a.out)
-    for c in (30, 60):
+    for c in (30, 60, 100):
         chart_opponents(data, c, a.out)
     print(*sorted(p.name for p in a.out.iterdir()), sep="\n")
