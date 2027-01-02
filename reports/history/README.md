@@ -58,7 +58,7 @@ held-out GBDT +1.6, +3.0, +0.7).
 The arena was rebuilt to add the new agent, so the control's evaluation was replayed with the new
 build (`control_eval.sh` does this for later checkpoints). The control was not retrained.
 
-Learning curve (secondary, `figures/strength_over_training.pdf`), memory minus control:
+Learning curve (secondary, `figures/strength_over_training.png`), memory minus control:
 
 | Cycle | Difference, pp | 95% interval over seeds |
 |---|---|---|

@@ -1,4 +1,4 @@
-"""Draw the paper figures of the game-memory experiment (PDF for LaTeX, PNG for preview).
+"""Draw the paper figures of the game-memory experiment (PNG, 400 dpi).
 
     .venv/bin/python reports/history/make_figures.py
 
@@ -60,7 +60,6 @@ STYLE = {
     "grid.color": GRID,
     "grid.linewidth": 0.5,
     "legend.frameon": False,
-    "pdf.fonttype": 42,  # embed TrueType fonts, as most venues require
     "savefig.bbox": "tight",
     "savefig.pad_inches": 0.02,
     "savefig.dpi": 400,
@@ -69,9 +68,8 @@ Rows = list[dict[str, str]]
 
 
 def save(fig: plt.Figure, out: Path, name: str) -> None:
-    """Write one figure as PDF and PNG."""
+    """Write one figure as PNG."""
     out.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out / f"{name}.pdf", metadata={"CreationDate": None})
     fig.savefig(out / f"{name}.png")
     plt.close(fig)
     print(f"Wrote {name}")
