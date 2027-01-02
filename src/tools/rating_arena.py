@@ -51,7 +51,7 @@ def roster(config: Path | None) -> dict[str, dict[str, str]]:
         ):
             raise ValueError("Roster labels must be identifiers")
         agent = item["agent"]
-        kinds = ("", "_gbdt", "_transformer", "_transformer_h")
+        kinds = ("", "_gbdt", "_transformer", "_transformer_h", "_expert")
         deck = next((n for n in AGENTS if agent in {n + kind for kind in kinds}), None)
         if deck is None:
             raise ValueError("Unknown agent " + agent)

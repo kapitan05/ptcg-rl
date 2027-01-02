@@ -1,4 +1,4 @@
-"""Seeded C++ on-policy games, aligned transitions and behavior-statistics audit."""
+"""Seeded C++ on-policy games written as binary learner decisions, plus a sampled audit."""
 
 from __future__ import annotations
 
@@ -15,7 +15,9 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 
-from agents.mega_lucario.ppo.extract import extract
+import numpy as np
+
+from agents.mega_lucario.ppo.binrollout import BinFile, build_index, gather
 from agents.mega_lucario.ppo.rollout import audit_behavior
 from agents.mega_lucario.ppo.scripts.initialize import (
     DECK_COUNTS,
@@ -25,7 +27,12 @@ from agents.mega_lucario.ppo.scripts.initialize import (
     load_checkpoint,
 )
 from agents.mega_lucario.replay import sha256
-from agents.mega_lucario.transformer.formats import CONTRACT_IDS, binary_agent, checkpoint_agent
+from agents.mega_lucario.transformer.formats import (
+    CONTRACT_IDS,
+    HISTORY_AGENT,
+    binary_agent,
+    checkpoint_agent,
+)
 from agents.mega_lucario.transformer.scripts.export import export
 
 if TYPE_CHECKING:
@@ -34,6 +41,19 @@ if TYPE_CHECKING:
 
 
 DEFAULTS = json.loads((ROOT / "src/agents/mega_lucario/ppo/config.json").read_text())
+KNOWN_AGENTS = frozenset(
+    f"{deck}{suffix}"
+    for deck in ("mega_lucario", "dragapult", "iono", "mega_abomasnow")
+    for suffix in ("", "_gbdt", "_transformer")
+) | {HISTORY_AGENT}
+
+
+def deck_for_agent(agent: str) -> str:
+    """Return the bundled deck directory name for any registered C++ arena agent."""
+    for suffix in ("_transformer_h", "_transformer", "_gbdt"):
+        if agent.endswith(suffix):
+            return agent[: -len(suffix)]
+    return agent
 
 
 @dataclass(frozen=True)
@@ -114,8 +134,19 @@ def collect(
     audit_threads: int = 1,
     opponent_weights: dict[str, float] | None = None,
     opponent_models: dict[str, str] | None = None,
+    opponent_agents: dict[str, str] | None = None,
+    scratch: Path | None = None,
+    audit_decisions: int = 2048,
+    json_replays: bool = False,
+    prize_reward: float = 0.0,
 ) -> dict[str, Any]:
-    """Freeze a policy, collect fresh sampled matches, and audit its behavior statistics."""
+    """Freeze a policy, collect fresh sampled matches, and audit its behavior statistics.
+
+    Learner decisions go to binary chunks under `scratch` (default `output/bin`; use
+    node-local disk). The behavior audit recomputes `audit_decisions` evenly spaced decisions
+    (0 = all); the full C++/Python parity gate is `ppo/scripts/parity.py`, run on code changes.
+    `json_replays` also writes the JSON replays that parity.py compares against.
+    """
     if DEFAULTS["reward"] != {"win": 1.0, "draw": 0.0, "loss": -1.0, "intermediate": 0.0}:
         raise ValueError("Only terminal win/draw/loss rewards are supported")
     opponents = DEFAULTS["opponents"] if opponents is None else opponents
@@ -135,6 +166,8 @@ def collect(
         raise ValueError("Use positive rollout chunk games")
     if audit_threads < 1:
         raise ValueError("Use positive audit threads")
+    if audit_decisions < 0:
+        raise ValueError("Use nonnegative audit decisions (0 = all)")
     if games_per_opponent is not None and (games_per_opponent < 2 or games_per_opponent % 2):
         raise ValueError("Use a positive even game count per opponent")
     if not 0 < temperature < 100 or not 0 <= seed <= 2**32 - 1 or not 0 <= sample_seed <= 2**32 - 1:
@@ -153,8 +186,13 @@ def collect(
     )
     total = sum(allocation.values())
     opponent_models = {} if opponent_models is None else opponent_models
+    opponent_agents = {} if opponent_agents is None else opponent_agents
     if set(opponent_models) - set(opponents) or "self" in opponent_models:
         raise ValueError("Invalid fixed opponent models")
+    if set(opponent_agents) - set(opponents) or "self" in opponent_agents:
+        raise ValueError("Invalid opponent agent mapping")
+    if any(agent not in KNOWN_AGENTS for agent in opponent_agents.values()):
+        raise ValueError("Unknown opponent agent")
     if seed + total > 2**32 or sample_seed + 2 * total > 2**32:
         raise ValueError("Seed range overflow")
     if (
@@ -172,6 +210,9 @@ def collect(
     if model.value_head is None:
         raise ValueError("Run ppo/scripts/initialize.py first")
     output.mkdir(parents=True, exist_ok=True)
+    scratch = output / "bin" if scratch is None else scratch
+    if scratch.exists() and any(scratch.iterdir()):
+        raise ValueError("Rollout scratch must be empty")
     export(checkpoint, output / "behavior.bin")
     batches = []
     offset = 0
@@ -191,13 +232,17 @@ def collect(
     def run(job: RolloutJob) -> list[dict[str, Any]]:
         """Run and validate one sampled opponent/seat match batch."""
         opponent, seat, count, offset = job.opponent, job.seat, job.count, job.offset
-        if opponent == "self":
+        if opponent in opponent_agents:
+            rival = opponent_agents[opponent]
+        elif opponent == "self":
             rival = learner
         elif opponent in opponent_models:
             rival = binary_agent(opponent_models[opponent])
         else:
             rival = opponent
         names = [learner, rival] if seat == 0 else [rival, learner]
+        group, chunk = f"{opponent}-seat{seat}", f"chunk-{job.batch_start:06d}"
+        rollout_file = scratch / group / f"{chunk}.bin"
         command = [
             str(binary.resolve()),
             "--games",
@@ -206,12 +251,14 @@ def collect(
             str(seed + offset),
             "--temperature",
             str(temperature),
-            "--replay-dir",
-            str(output / "replays" / f"{opponent}-seat{seat}" / f"chunk-{job.batch_start:06d}"),
+            "--rollout-bin",
+            str(rollout_file),
         ]
+        if json_replays:
+            command += ["--replay-dir", str(output / "replays" / group / chunk)]
         for side, name in enumerate(names):
             letter = "a" if side == 0 else "b"
-            deck = "mega_lucario" if name in (*CONTRACT_IDS, "mega_lucario_gbdt") else name
+            deck = deck_for_agent(name)
             command += [
                 f"--agent-{letter}",
                 name,
@@ -228,6 +275,7 @@ def collect(
                     str(job.learner_sample_seed(sample_seed)),
                 ]
             elif name == "mega_lucario_gbdt":
+                assert gbdt_model is not None
                 command += [f"--model-{letter}", str(gbdt_model.resolve())]
         log_dir = output / "logs" / f"{opponent}-seat{seat}"
         log_dir.mkdir(parents=True, exist_ok=True)
@@ -236,7 +284,6 @@ def collect(
         stderr_path = prefix.with_suffix(".stderr.log")
         # Increased the minimum from 300 to 600 seconds after rollout timeouts.
         timeout = max(600, count * 10)
-        replay_dir = Path(command[command.index("--replay-dir") + 1])
         started = time.monotonic()
         with (
             prefix.with_suffix(".debug.jsonl").open("w") as debug,
@@ -271,12 +318,12 @@ def collect(
                             returncode = process.wait(timeout=min(30, remaining))
                             break
                         except subprocess.TimeoutExpired:
-                            files = [p for p in replay_dir.rglob("*") if p.is_file()]
                             log_event(
                                 "progress",
                                 pid=process.pid,
-                                replay_files=len(files),
-                                replay_bytes=sum(p.stat().st_size for p in files),
+                                rollout_bytes=rollout_file.stat().st_size
+                                if rollout_file.exists()
+                                else 0,
                                 stdout_bytes=stdout_path.stat().st_size,
                                 stderr_bytes=stderr_path.stat().st_size,
                             )
@@ -293,6 +340,9 @@ def collect(
             raise ValueError("PPO game errors")
         print(f"Collected {opponent} seat {seat}: {count} games", flush=True)
         return records
+
+    started = time.monotonic()
+    timings: dict[str, float] = {}
 
     rows_by_job: list[list[dict[str, Any]] | None] = [None] * len(jobs)
     completed_games = 0
@@ -316,18 +366,52 @@ def collect(
         if rows is not None
         for r in rows
     ]
-    print("PPO rollout extraction start", flush=True)
-    data, manifest = extract(
-        output / "replays", output, sha256(checkpoint), temperature, extract_workers, learner
+    timings["games"] = time.monotonic() - started
+    print("PPO rollout index start", flush=True)
+    stage = time.monotonic()
+    files = [
+        BinFile(
+            scratch / f"{j.opponent}-seat{j.seat}" / f"chunk-{j.batch_start:06d}.bin",
+            f"{j.opponent}-seat{j.seat}",
+            f"chunk-{j.batch_start:06d}",
+        )
+        for j in jobs
+    ]
+    rollout_index, manifest = build_index(
+        files,
+        sha256(checkpoint),
+        temperature,
+        extract_workers,
+        prize_reward=prize_reward,
+        learner=learner,
     )
+    manifest["contract_id"] = CONTRACT_IDS[learner]
+    np.savez(output / "index.npz", **rollout_index)  # type: ignore[arg-type]
+    manifest["index_sha256"] = sha256(output / "index.npz")
+    timings["index"] = time.monotonic() - stage
     print("PPO rollout behavior audit start", flush=True)
-    manifest["audit"] = audit_behavior(model, data, temperature, threads=audit_threads)
+    stage = time.monotonic()
+    decisions = manifest["decisions"]
+    audited = (
+        np.arange(decisions)
+        if audit_decisions == 0 or audit_decisions >= decisions
+        else np.unique(np.linspace(0, decisions - 1, audit_decisions, dtype=np.int64))
+    )
+    sample = gather(rollout_index, [Path(f["path"]) for f in manifest["bin_files"]], audited)
+    manifest["audit"] = dict(
+        audit_behavior(model, sample, temperature, threads=audit_threads),
+        sampled=len(audited) < decisions,
+        selection="evenly spaced over decisions in rollout order",
+    )
+    timings["audit"] = time.monotonic() - stage
     manifest["behavior_bin_sha256"] = sha256(output / "behavior.bin")
+    manifest["timings"] = timings
     manifest["collection"] = dict(
         opponents=opponents,
         games_per_opponent=games_per_opponent,
         total_games=total,
         opponent_weights=weights,
+        opponent_agents=opponent_agents,
         allocated_games=allocation,
         fixed_model_sha256={n: sha256(p) for n, p in opponent_models.items()},
         game_fraction={n: allocation[n] / total for n in opponents},
@@ -338,9 +422,15 @@ def collect(
         extract_workers=extract_workers,
         rollout_chunk_games=rollout_chunk_games,
         audit_threads=audit_threads,
+        audit_decisions=audit_decisions,
         gbdt_model_sha256=sha256(gbdt_model) if gbdt_model else None,
         reward=DEFAULTS["reward"],
-        timestep="one learner decision, sum prefix logp; terminal-only reward",
+        prize_reward=prize_reward,
+        timestep=(
+            f"one learner decision, sum prefix logp; milestone prize shaping ({prize_reward})"
+            if prize_reward > 0.0
+            else "one learner decision, sum prefix logp; terminal-only reward"
+        ),
     )
     manifest["arena_results"] = results
     (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
@@ -379,6 +469,15 @@ if __name__ == "__main__":
     p.add_argument("--extract-workers", type=int, default=1)
     p.add_argument("--rollout-chunk-games", type=int, default=64)
     p.add_argument("--audit-threads", type=int, default=1)
+    p.add_argument("--audit-decisions", type=int, default=2048, help="0 = all decisions")
+    p.add_argument("--scratch-dir", type=Path, help="Binary chunks (default: <output>/bin)")
+    p.add_argument("--json-replays", action="store_true", help="Also write JSON replays")
+    p.add_argument(
+        "--prize-reward",
+        type=float,
+        default=0.0,
+        help="Milestone-advance reward per prize card taken (0=off, max 1/6)",
+    )
     a = p.parse_args()
     roster = json.loads(a.opponent_config.read_text()) if a.opponent_config else {}
     collect(
@@ -398,4 +497,9 @@ if __name__ == "__main__":
         audit_threads=a.audit_threads,
         opponent_weights=roster.get("weights"),
         opponent_models=roster.get("models"),
+        opponent_agents=roster.get("agents"),
+        scratch=a.scratch_dir,
+        audit_decisions=a.audit_decisions,
+        json_replays=a.json_replays,
+        prize_reward=a.prize_reward,
     )

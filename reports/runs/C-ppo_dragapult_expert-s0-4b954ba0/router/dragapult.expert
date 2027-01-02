@@ -1,0 +1,3 @@
+# Mega Lucario matchup expert router (ptcg-expert-v1)
+default=runs/C-ppo_control_100-s0-c84fc94d/ppo/cycle-099/models/model.bin
+dragapult=runs/C-ppo_dragapult_expert-s0-4b954ba0/ppo/cycle-019/models/model.bin

@@ -1,0 +1,793 @@
+{
+  "protocol": "arena_v1",
+  "eval_seed": 3413583045,
+  "deals": "shared",
+  "focus": [
+    "ppo_dragapult_expert_s2_ppo",
+    "ppo_dragapult_expert_s2_ppo_c9"
+  ],
+  "games_per_pair": 2000,
+  "roster": {
+    "lucario_rule": {
+      "agent": "mega_lucario"
+    },
+    "dragapult_rule": {
+      "agent": "dragapult"
+    },
+    "iono_rule": {
+      "agent": "iono"
+    },
+    "abomasnow_rule": {
+      "agent": "mega_abomasnow"
+    },
+    "ppo_dragapult_expert_s2_ppo": {
+      "agent": "mega_lucario_transformer",
+      "model": "runs/C-ppo_dragapult_expert-s2-4b954ba0/ppo/cycle-019/models/model.bin"
+    },
+    "ppo_dragapult_expert_s2_ppo_c9": {
+      "agent": "mega_lucario_transformer",
+      "model": "runs/C-ppo_dragapult_expert-s2-4b954ba0/ppo/cycle-009/models/model.bin"
+    },
+    "b0_gbdt": {
+      "agent": "mega_lucario_gbdt",
+      "model": "baselines/b0/gbdt/model.gbdt"
+    },
+    "b0_transformer": {
+      "agent": "mega_lucario_transformer",
+      "model": "baselines/b0/s2/transformer/model.bin"
+    },
+    "b0_ppo": {
+      "agent": "mega_lucario_transformer",
+      "model": "baselines/b0/s2/ppo/model.bin"
+    },
+    "heldout_dragapult_gbdt": {
+      "agent": "dragapult_gbdt",
+      "model": "baselines/b0/opponents/dragapult/model.gbdt"
+    },
+    "heldout_iono_gbdt": {
+      "agent": "iono_gbdt",
+      "model": "baselines/b0/opponents/iono/model.gbdt"
+    },
+    "heldout_abomasnow_gbdt": {
+      "agent": "mega_abomasnow_gbdt",
+      "model": "baselines/b0/opponents/mega_abomasnow/model.gbdt"
+    }
+  },
+  "ratings": [
+    {
+      "agent": "ppo_dragapult_expert_s2_ppo_c9",
+      "mu": 1178.116123756622,
+      "sigma": 4.4850040646305125,
+      "lcb": 1169.146115627361,
+      "interval95": [
+        1169.3255157899462,
+        1186.906731723298
+      ],
+      "games": 22000,
+      "weight": 1.8540416636579444
+    },
+    {
+      "agent": "ppo_dragapult_expert_s2_ppo",
+      "mu": 1160.3754738749144,
+      "sigma": 4.688914059354408,
+      "lcb": 1150.9976457562057,
+      "interval95": [
+        1151.1852023185797,
+        1169.565745431249
+      ],
+      "games": 22000,
+      "weight": 1.349921417174177
+    },
+    {
+      "agent": "abomasnow_rule",
+      "mu": 1089.8109696503607,
+      "sigma": 9.797027213200094,
+      "lcb": 1070.2169152239605,
+      "interval95": [
+        1070.6087963124885,
+        1109.0131429882329
+      ],
+      "games": 4000,
+      "weight": 0.9681822330384768
+    },
+    {
+      "agent": "heldout_abomasnow_gbdt",
+      "mu": 1067.6538506382476,
+      "sigma": 10.14192642514345,
+      "lcb": 1047.3699977879608,
+      "interval95": [
+        1047.7756748449665,
+        1087.5320264315287
+      ],
+      "games": 4000,
+      "weight": 0.8852263011011102
+    },
+    {
+      "agent": "b0_ppo",
+      "mu": 1038.8326520454098,
+      "sigma": 10.590256617676838,
+      "lcb": 1017.652138810056,
+      "interval95": [
+        1018.0757490747632,
+        1059.5895550160565
+      ],
+      "games": 4000,
+      "weight": 0.8132887779567756
+    },
+    {
+      "agent": "lucario_rule",
+      "mu": 993.3670501683301,
+      "sigma": 11.25702296402683,
+      "lcb": 970.8530042402765,
+      "interval95": [
+        971.3032851588375,
+        1015.4308151778228
+      ],
+      "games": 4000,
+      "weight": 0.7728981482535053
+    },
+    {
+      "agent": "dragapult_rule",
+      "mu": 989.7411017495715,
+      "sigma": 11.3030808858168,
+      "lcb": 967.1349399779378,
+      "interval95": [
+        967.5870632133706,
+        1011.8951402857724
+      ],
+      "games": 4000,
+      "weight": 0.7743556519904058
+    },
+    {
+      "agent": "b0_gbdt",
+      "mu": 969.6537983597995,
+      "sigma": 11.605158549098835,
+      "lcb": 946.4434812616017,
+      "interval95": [
+        946.9076876035657,
+        992.3999091160332
+      ],
+      "games": 4000,
+      "weight": 0.7746422127148941
+    },
+    {
+      "agent": "b0_transformer",
+      "mu": 950.7401802543668,
+      "sigma": 11.867549577526423,
+      "lcb": 927.005081099314,
+      "interval95": [
+        927.479783082415,
+        974.0005774263186
+      ],
+      "games": 4000,
+      "weight": 0.7906423656832963
+    },
+    {
+      "agent": "heldout_dragapult_gbdt",
+      "mu": 870.845636044068,
+      "sigma": 12.98850220598197,
+      "lcb": 844.8686316321041,
+      "interval95": [
+        845.3881717203433,
+        896.3031003677927
+      ],
+      "games": 4000,
+      "weight": 0.958003221684433
+    },
+    {
+      "agent": "iono_rule",
+      "mu": 861.5050365081041,
+      "sigma": 13.163365077706553,
+      "lcb": 835.178306352691,
+      "interval95": [
+        835.7048409557992,
+        887.305232060409
+      ],
+      "games": 4000,
+      "weight": 0.9759374420943668
+    },
+    {
+      "agent": "heldout_iono_gbdt",
+      "mu": 829.3581269502054,
+      "sigma": 13.690134451765513,
+      "lcb": 801.9778580466743,
+      "interval95": [
+        802.525463424745,
+        856.1907904756657
+      ],
+      "games": 4000,
+      "weight": 1.0828605646506155
+    }
+  ],
+  "pairs": [
+    {
+      "agent": "abomasnow_rule",
+      "opponent": "ppo_dragapult_expert_s2_ppo",
+      "games": 2000,
+      "wins": 800,
+      "draws": 0,
+      "losses": 1200,
+      "win_rate": 0.4,
+      "ci95": [
+        0.37874072163087436,
+        0.42164270188922826
+      ],
+      "seat0_win_rate": 0.482
+    },
+    {
+      "agent": "abomasnow_rule",
+      "opponent": "ppo_dragapult_expert_s2_ppo_c9",
+      "games": 2000,
+      "wins": 751,
+      "draws": 0,
+      "losses": 1249,
+      "win_rate": 0.3755,
+      "ci95": [
+        0.35453442291966886,
+        0.39694293936285885
+      ],
+      "seat0_win_rate": 0.452
+    },
+    {
+      "agent": "b0_gbdt",
+      "opponent": "ppo_dragapult_expert_s2_ppo",
+      "games": 2000,
+      "wins": 502,
+      "draws": 1,
+      "losses": 1497,
+      "win_rate": 0.25125,
+      "ci95": [
+        0.2327299840325346,
+        0.27072378197372055
+      ],
+      "seat0_win_rate": 0.237
+    },
+    {
+      "agent": "b0_gbdt",
+      "opponent": "ppo_dragapult_expert_s2_ppo_c9",
+      "games": 2000,
+      "wins": 459,
+      "draws": 4,
+      "losses": 1537,
+      "win_rate": 0.2305,
+      "ci95": [
+        0.21256928911519563,
+        0.24946403727148092
+      ],
+      "seat0_win_rate": 0.2265
+    },
+    {
+      "agent": "b0_ppo",
+      "opponent": "ppo_dragapult_expert_s2_ppo",
+      "games": 2000,
+      "wins": 659,
+      "draws": 1,
+      "losses": 1340,
+      "win_rate": 0.32975,
+      "ci95": [
+        0.30948954501079357,
+        0.35066323353218104
+      ],
+      "seat0_win_rate": 0.337
+    },
+    {
+      "agent": "b0_ppo",
+      "opponent": "ppo_dragapult_expert_s2_ppo_c9",
+      "games": 2000,
+      "wins": 622,
+      "draws": 2,
+      "losses": 1376,
+      "win_rate": 0.3115,
+      "ci95": [
+        0.29158107855935117,
+        0.33214167477604223
+      ],
+      "seat0_win_rate": 0.31
+    },
+    {
+      "agent": "b0_transformer",
+      "opponent": "ppo_dragapult_expert_s2_ppo",
+      "games": 2000,
+      "wins": 470,
+      "draws": 4,
+      "losses": 1526,
+      "win_rate": 0.236,
+      "ci95": [
+        0.21790719089644706,
+        0.2551050471966238
+      ],
+      "seat0_win_rate": 0.234
+    },
+    {
+      "agent": "b0_transformer",
+      "opponent": "ppo_dragapult_expert_s2_ppo_c9",
+      "games": 2000,
+      "wins": 414,
+      "draws": 3,
+      "losses": 1583,
+      "win_rate": 0.20775,
+      "ci95": [
+        0.19053804711555627,
+        0.22608250812194353
+      ],
+      "seat0_win_rate": 0.2055
+    },
+    {
+      "agent": "dragapult_rule",
+      "opponent": "ppo_dragapult_expert_s2_ppo",
+      "games": 2000,
+      "wins": 499,
+      "draws": 0,
+      "losses": 1501,
+      "win_rate": 0.2495,
+      "ci95": [
+        0.23102739068170275,
+        0.2689330852361542
+      ],
+      "seat0_win_rate": 0.252
+    },
+    {
+      "agent": "dragapult_rule",
+      "opponent": "ppo_dragapult_expert_s2_ppo_c9",
+      "games": 2000,
+      "wins": 543,
+      "draws": 3,
+      "losses": 1454,
+      "win_rate": 0.27225,
+      "ci95": [
+        0.25319229024202417,
+        0.29218095682500944
+      ],
+      "seat0_win_rate": 0.2715
+    },
+    {
+      "agent": "heldout_abomasnow_gbdt",
+      "opponent": "ppo_dragapult_expert_s2_ppo",
+      "games": 2000,
+      "wins": 741,
+      "draws": 0,
+      "losses": 1259,
+      "win_rate": 0.3705,
+      "ci95": [
+        0.3496013876437585,
+        0.39189514581477436
+      ],
+      "seat0_win_rate": 0.448
+    },
+    {
+      "agent": "heldout_abomasnow_gbdt",
+      "opponent": "ppo_dragapult_expert_s2_ppo_c9",
+      "games": 2000,
+      "wins": 690,
+      "draws": 2,
+      "losses": 1308,
+      "win_rate": 0.3455,
+      "ci95": [
+        0.3249730091539288,
+        0.3666193801846296
+      ],
+      "seat0_win_rate": 0.4095
+    },
+    {
+      "agent": "heldout_dragapult_gbdt",
+      "opponent": "ppo_dragapult_expert_s2_ppo",
+      "games": 2000,
+      "wins": 287,
+      "draws": 1,
+      "losses": 1712,
+      "win_rate": 0.14375,
+      "ci95": [
+        0.1290564758368252,
+        0.15980947045354024
+      ],
+      "seat0_win_rate": 0.1375
+    },
+    {
+      "agent": "heldout_dragapult_gbdt",
+      "opponent": "ppo_dragapult_expert_s2_ppo_c9",
+      "games": 2000,
+      "wins": 316,
+      "draws": 2,
+      "losses": 1682,
+      "win_rate": 0.1585,
+      "ci95": [
+        0.143150650595349,
+        0.17515874072580137
+      ],
+      "seat0_win_rate": 0.1635
+    },
+    {
+      "agent": "heldout_iono_gbdt",
+      "opponent": "ppo_dragapult_expert_s2_ppo",
+      "games": 2000,
+      "wins": 262,
+      "draws": 0,
+      "losses": 1738,
+      "win_rate": 0.131,
+      "ci95": [
+        0.11691744721003297,
+        0.14649738557914563
+      ],
+      "seat0_win_rate": 0.128
+    },
+    {
+      "agent": "heldout_iono_gbdt",
+      "opponent": "ppo_dragapult_expert_s2_ppo_c9",
+      "games": 2000,
+      "wins": 234,
+      "draws": 0,
+      "losses": 1766,
+      "win_rate": 0.117,
+      "ci95": [
+        0.1036417591593104,
+        0.13182675292268253
+      ],
+      "seat0_win_rate": 0.125
+    },
+    {
+      "agent": "iono_rule",
+      "opponent": "ppo_dragapult_expert_s2_ppo",
+      "games": 2000,
+      "wins": 316,
+      "draws": 0,
+      "losses": 1684,
+      "win_rate": 0.158,
+      "ci95": [
+        0.14267205201094874,
+        0.17463925642780215
+      ],
+      "seat0_win_rate": 0.156
+    },
+    {
+      "agent": "iono_rule",
+      "opponent": "ppo_dragapult_expert_s2_ppo_c9",
+      "games": 2000,
+      "wins": 267,
+      "draws": 1,
+      "losses": 1732,
+      "win_rate": 0.13375,
+      "ci95": [
+        0.11953195500801375,
+        0.149372333634362
+      ],
+      "seat0_win_rate": 0.13
+    },
+    {
+      "agent": "lucario_rule",
+      "opponent": "ppo_dragapult_expert_s2_ppo",
+      "games": 2000,
+      "wins": 566,
+      "draws": 2,
+      "losses": 1432,
+      "win_rate": 0.2835,
+      "ci95": [
+        0.26417696952519654,
+        0.3036531423958255
+      ],
+      "seat0_win_rate": 0.275
+    },
+    {
+      "agent": "lucario_rule",
+      "opponent": "ppo_dragapult_expert_s2_ppo_c9",
+      "games": 2000,
+      "wins": 501,
+      "draws": 1,
+      "losses": 1498,
+      "win_rate": 0.25075,
+      "ci95": [
+        0.2322434868619117,
+        0.27021219626194387
+      ],
+      "seat0_win_rate": 0.2485
+    },
+    {
+      "agent": "ppo_dragapult_expert_s2_ppo",
+      "opponent": "abomasnow_rule",
+      "games": 2000,
+      "wins": 1200,
+      "draws": 0,
+      "losses": 800,
+      "win_rate": 0.6,
+      "ci95": [
+        0.5783572981107717,
+        0.6212592783691256
+      ],
+      "seat0_win_rate": 0.682
+    },
+    {
+      "agent": "ppo_dragapult_expert_s2_ppo",
+      "opponent": "b0_gbdt",
+      "games": 2000,
+      "wins": 1497,
+      "draws": 1,
+      "losses": 502,
+      "win_rate": 0.74875,
+      "ci95": [
+        0.7292762180262795,
+        0.7672700159674655
+      ],
+      "seat0_win_rate": 0.7345
+    },
+    {
+      "agent": "ppo_dragapult_expert_s2_ppo",
+      "opponent": "b0_ppo",
+      "games": 2000,
+      "wins": 1340,
+      "draws": 1,
+      "losses": 659,
+      "win_rate": 0.67025,
+      "ci95": [
+        0.649336766467819,
+        0.6905104549892064
+      ],
+      "seat0_win_rate": 0.6775
+    },
+    {
+      "agent": "ppo_dragapult_expert_s2_ppo",
+      "opponent": "b0_transformer",
+      "games": 2000,
+      "wins": 1526,
+      "draws": 4,
+      "losses": 470,
+      "win_rate": 0.764,
+      "ci95": [
+        0.7448949528033763,
+        0.7820928091035529
+      ],
+      "seat0_win_rate": 0.762
+    },
+    {
+      "agent": "ppo_dragapult_expert_s2_ppo",
+      "opponent": "dragapult_rule",
+      "games": 2000,
+      "wins": 1501,
+      "draws": 0,
+      "losses": 499,
+      "win_rate": 0.7505,
+      "ci95": [
+        0.7310669147638458,
+        0.7689726093182971
+      ],
+      "seat0_win_rate": 0.753
+    },
+    {
+      "agent": "ppo_dragapult_expert_s2_ppo",
+      "opponent": "heldout_abomasnow_gbdt",
+      "games": 2000,
+      "wins": 1259,
+      "draws": 0,
+      "losses": 741,
+      "win_rate": 0.6295,
+      "ci95": [
+        0.6081048541852256,
+        0.6503986123562415
+      ],
+      "seat0_win_rate": 0.707
+    },
+    {
+      "agent": "ppo_dragapult_expert_s2_ppo",
+      "opponent": "heldout_dragapult_gbdt",
+      "games": 2000,
+      "wins": 1712,
+      "draws": 1,
+      "losses": 287,
+      "win_rate": 0.85625,
+      "ci95": [
+        0.8401905295464597,
+        0.8709435241631748
+      ],
+      "seat0_win_rate": 0.85
+    },
+    {
+      "agent": "ppo_dragapult_expert_s2_ppo",
+      "opponent": "heldout_iono_gbdt",
+      "games": 2000,
+      "wins": 1738,
+      "draws": 0,
+      "losses": 262,
+      "win_rate": 0.869,
+      "ci95": [
+        0.8535026144208544,
+        0.8830825527899671
+      ],
+      "seat0_win_rate": 0.866
+    },
+    {
+      "agent": "ppo_dragapult_expert_s2_ppo",
+      "opponent": "iono_rule",
+      "games": 2000,
+      "wins": 1684,
+      "draws": 0,
+      "losses": 316,
+      "win_rate": 0.842,
+      "ci95": [
+        0.8253607435721978,
+        0.8573279479890513
+      ],
+      "seat0_win_rate": 0.84
+    },
+    {
+      "agent": "ppo_dragapult_expert_s2_ppo",
+      "opponent": "lucario_rule",
+      "games": 2000,
+      "wins": 1432,
+      "draws": 2,
+      "losses": 566,
+      "win_rate": 0.7165,
+      "ci95": [
+        0.6963468576041745,
+        0.7358230304748035
+      ],
+      "seat0_win_rate": 0.708
+    },
+    {
+      "agent": "ppo_dragapult_expert_s2_ppo",
+      "opponent": "ppo_dragapult_expert_s2_ppo_c9",
+      "games": 2000,
+      "wins": 925,
+      "draws": 1,
+      "losses": 1074,
+      "win_rate": 0.46275,
+      "ci95": [
+        0.440989683899218,
+        0.4846531413620202
+      ],
+      "seat0_win_rate": 0.469
+    },
+    {
+      "agent": "ppo_dragapult_expert_s2_ppo_c9",
+      "opponent": "abomasnow_rule",
+      "games": 2000,
+      "wins": 1249,
+      "draws": 0,
+      "losses": 751,
+      "win_rate": 0.6245,
+      "ci95": [
+        0.6030570606371412,
+        0.6454655770803311
+      ],
+      "seat0_win_rate": 0.701
+    },
+    {
+      "agent": "ppo_dragapult_expert_s2_ppo_c9",
+      "opponent": "b0_gbdt",
+      "games": 2000,
+      "wins": 1537,
+      "draws": 4,
+      "losses": 459,
+      "win_rate": 0.7695,
+      "ci95": [
+        0.7505359627285191,
+        0.7874307108848044
+      ],
+      "seat0_win_rate": 0.7655
+    },
+    {
+      "agent": "ppo_dragapult_expert_s2_ppo_c9",
+      "opponent": "b0_ppo",
+      "games": 2000,
+      "wins": 1376,
+      "draws": 2,
+      "losses": 622,
+      "win_rate": 0.6885,
+      "ci95": [
+        0.6678583252239578,
+        0.7084189214406489
+      ],
+      "seat0_win_rate": 0.687
+    },
+    {
+      "agent": "ppo_dragapult_expert_s2_ppo_c9",
+      "opponent": "b0_transformer",
+      "games": 2000,
+      "wins": 1583,
+      "draws": 3,
+      "losses": 414,
+      "win_rate": 0.79225,
+      "ci95": [
+        0.7739174918780565,
+        0.8094619528844438
+      ],
+      "seat0_win_rate": 0.79
+    },
+    {
+      "agent": "ppo_dragapult_expert_s2_ppo_c9",
+      "opponent": "dragapult_rule",
+      "games": 2000,
+      "wins": 1454,
+      "draws": 3,
+      "losses": 543,
+      "win_rate": 0.72775,
+      "ci95": [
+        0.7078190431749906,
+        0.7468077097579758
+      ],
+      "seat0_win_rate": 0.727
+    },
+    {
+      "agent": "ppo_dragapult_expert_s2_ppo_c9",
+      "opponent": "heldout_abomasnow_gbdt",
+      "games": 2000,
+      "wins": 1308,
+      "draws": 2,
+      "losses": 690,
+      "win_rate": 0.6545,
+      "ci95": [
+        0.6333806198153703,
+        0.6750269908460712
+      ],
+      "seat0_win_rate": 0.7185
+    },
+    {
+      "agent": "ppo_dragapult_expert_s2_ppo_c9",
+      "opponent": "heldout_dragapult_gbdt",
+      "games": 2000,
+      "wins": 1682,
+      "draws": 2,
+      "losses": 316,
+      "win_rate": 0.8415,
+      "ci95": [
+        0.8248412592741987,
+        0.856849349404651
+      ],
+      "seat0_win_rate": 0.8465
+    },
+    {
+      "agent": "ppo_dragapult_expert_s2_ppo_c9",
+      "opponent": "heldout_iono_gbdt",
+      "games": 2000,
+      "wins": 1766,
+      "draws": 0,
+      "losses": 234,
+      "win_rate": 0.883,
+      "ci95": [
+        0.8681732470773175,
+        0.8963582408406897
+      ],
+      "seat0_win_rate": 0.891
+    },
+    {
+      "agent": "ppo_dragapult_expert_s2_ppo_c9",
+      "opponent": "iono_rule",
+      "games": 2000,
+      "wins": 1732,
+      "draws": 1,
+      "losses": 267,
+      "win_rate": 0.86625,
+      "ci95": [
+        0.8506276663656379,
+        0.8804680449919863
+      ],
+      "seat0_win_rate": 0.8625
+    },
+    {
+      "agent": "ppo_dragapult_expert_s2_ppo_c9",
+      "opponent": "lucario_rule",
+      "games": 2000,
+      "wins": 1498,
+      "draws": 1,
+      "losses": 501,
+      "win_rate": 0.74925,
+      "ci95": [
+        0.729787803738056,
+        0.7677565131380882
+      ],
+      "seat0_win_rate": 0.747
+    },
+    {
+      "agent": "ppo_dragapult_expert_s2_ppo_c9",
+      "opponent": "ppo_dragapult_expert_s2_ppo",
+      "games": 2000,
+      "wins": 1074,
+      "draws": 1,
+      "losses": 925,
+      "win_rate": 0.53725,
+      "ci95": [
+        0.5153468586379799,
+        0.559010316100782
+      ],
+      "seat0_win_rate": 0.5435
+    }
+  ],
+  "corpus_sha256": "480c9150a1cddc32a26b73bde8ec0b06e90385e47f68113c7f7140535eff4ad7"
+}

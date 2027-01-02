@@ -7,7 +7,7 @@
 namespace official {
 inline AgentFactory make_factory(const std::string& name,const CardTableView& table,const std::vector<int>& deck,const std::string& model) {
     if(name=="mega_lucario" || name=="mega_lucario_gbdt" || name=="mega_lucario_transformer" ||
-       name=="mega_lucario_transformer_h")
+       name=="mega_lucario_transformer_h" || name=="mega_lucario_expert")
         return mega_lucario::factory(name,table,deck,model);
     if(name=="dragapult" || name=="dragapult_gbdt" || name=="dragapult_transformer")return dragapult::factory(name,table,deck,model);
     if(name=="iono" || name=="iono_gbdt" || name=="iono_transformer")return iono::factory(name,table,deck,model);

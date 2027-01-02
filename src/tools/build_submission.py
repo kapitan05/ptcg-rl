@@ -56,6 +56,7 @@ TRANSFORMER_CODE = (
     "gbdt/schema.json",
     "transformer/features.py",
     "transformer/contract.py",
+    "transformer/expert.py",
     "transformer/numpy_model.py",
 )
 HISTORY_CODE = ("transformer/history.py", "transformer/history_features.py")
@@ -74,8 +75,14 @@ def mark_packages(root: Path) -> None:
             marker.write_text("")
 
 
-def build_transformer(checkpoint: Path, output: Path, cg: Path) -> Path:
-    """Package the Lucario Transformer: NumPy main.py, model.npz, feature code, deck, cg."""
+def build_transformer(
+    checkpoint: Path,
+    output: Path,
+    cg: Path,
+    expert_checkpoints: dict[str, Path] | None = None,
+) -> Path:
+    """Package the Lucario Transformer: NumPy main.py, model.npz, optional experts, deck, cg."""
+    from agents.mega_lucario.transformer.expert import EXCLUSIVE_CARDS
     from agents.mega_lucario.transformer.formats import HISTORY_AGENT, checkpoint_agent
     from agents.mega_lucario.transformer.numpy_model import export_npz
 
@@ -88,6 +95,13 @@ def build_transformer(checkpoint: Path, output: Path, cg: Path) -> Path:
     shutil.copy2(source / "transformer/submission_main.py", output / "main.py")
     export_npz(checkpoint, output / "model.npz")
     history = HISTORY_CODE if checkpoint_agent(checkpoint) == HISTORY_AGENT else ()
+    if history and expert_checkpoints:
+        raise ValueError("Matchup experts are not supported with a game-memory model")
+    for deck, ckpt in sorted((expert_checkpoints or {}).items()):
+        if deck not in EXCLUSIVE_CARDS:
+            raise ValueError(f"Unknown expert deck: {deck}")
+        (output / "experts").mkdir(exist_ok=True)
+        export_npz(ckpt, output / "experts" / f"{deck}.npz")
     for rel in (*TRANSFORMER_CODE, *history):
         target = output / "agents/mega_lucario" / rel
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -116,10 +130,19 @@ def main() -> None:
         type=Path,
         help="Package the Lucario Transformer (NumPy inference) from this .pt instead",
     )
+    p.add_argument(
+        "--expert-checkpoint",
+        action="append",
+        default=[],
+        help="Optional matchup expert deck=path.pt (e.g. dragapult=runs/.../model.pt)",
+    )
     a = p.parse_args()
     if a.transformer_checkpoint:
         sys.path.insert(0, str(ROOT / "src"))
-        print(build_transformer(a.transformer_checkpoint, a.output, a.cg))
+        experts = {
+            deck: Path(path) for deck, path in (item.split("=", 1) for item in a.expert_checkpoint)
+        }
+        print(build_transformer(a.transformer_checkpoint, a.output, a.cg, experts))
     else:
         print(build(a.agent, a.output, a.cg))
 

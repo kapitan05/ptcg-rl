@@ -158,6 +158,87 @@ C-ppo_continue-s2-4cbddd27,C/03,C/03 continue (control),2,heldout_dragapult_gbdt
 C-ppo_continue-s2-4cbddd27,C/03,C/03 continue (control),2,iono_rule,rule bot,,944.32,931.33,957.05,2200
 C-ppo_continue-s2-4cbddd27,C/03,C/03 continue (control),2,heldout_abomasnow_gbdt,held-out,,942.78,929.79,955.52,2200
 C-ppo_continue-s2-4cbddd27,C/03,C/03 continue (control),2,heldout_iono_gbdt,held-out,,904.98,892.15,917.55,2200
+C-ppo_control_100-s0-c84fc94d,C/07,C/07 control (+100c),0,ppo_control_100_s0_ppo,own final,117,1139.99,1131.7,1148.12,28000
+C-ppo_control_100-s0-c84fc94d,C/07,C/07 control (+100c),0,ppo_control_100_s0_ppo_c79,own checkpoint,97,1128.14,1119.85,1136.26,28000
+C-ppo_control_100-s0-c84fc94d,C/07,C/07 control (+100c),0,ppo_control_100_s0_ppo_c59,own checkpoint,77,1111.24,1102.87,1119.43,28000
+C-ppo_control_100-s0-c84fc94d,C/07,C/07 control (+100c),0,ppo_control_100_s0_ppo_c29,own checkpoint,47,1091.93,1083.35,1100.34,28000
+C-ppo_control_100-s0-c84fc94d,C/07,C/07 control (+100c),0,ppo_control_100_s0_ppo_c14,own checkpoint,32,1070.35,1061.73,1078.8,28000
+C-ppo_control_100-s0-c84fc94d,C/07,C/07 control (+100c),0,abomasnow_rule,rule bot,,1031.08,1016.81,1045.06,10000
+C-ppo_control_100-s0-c84fc94d,C/07,C/07 control (+100c),0,b0_ppo,B0 PPO,17,1025.16,1010.83,1039.21,10000
+C-ppo_control_100-s0-c84fc94d,C/07,C/07 control (+100c),0,heldout_abomasnow_gbdt,held-out,,1012.66,998.2,1026.84,10000
+C-ppo_control_100-s0-c84fc94d,C/07,C/07 control (+100c),0,dragapult_rule,rule bot,,1005.86,991.33,1020.11,10000
+C-ppo_control_100-s0-c84fc94d,C/07,C/07 control (+100c),0,lucario_rule,rule bot,,973.12,958.24,987.7,10000
+C-ppo_control_100-s0-c84fc94d,C/07,C/07 control (+100c),0,b0_gbdt,teacher,,932.64,917.39,947.57,10000
+C-ppo_control_100-s0-c84fc94d,C/07,C/07 control (+100c),0,heldout_dragapult_gbdt,held-out,,919.82,904.47,934.86,10000
+C-ppo_control_100-s0-c84fc94d,C/07,C/07 control (+100c),0,b0_transformer,start,-1,911.25,895.82,926.37,10000
+C-ppo_control_100-s0-c84fc94d,C/07,C/07 control (+100c),0,iono_rule,rule bot,,845.69,829.67,861.39,10000
+C-ppo_control_100-s0-c84fc94d,C/07,C/07 control (+100c),0,heldout_iono_gbdt,held-out,,801.07,784.5,817.3,10000
+C-ppo_control_100-s1-c84fc94d,C/07,C/07 control (+100c),1,ppo_control_100_s1_ppo,own final,117,1144.71,1136.22,1153.03,28000
+C-ppo_control_100-s1-c84fc94d,C/07,C/07 control (+100c),1,ppo_control_100_s1_ppo_c79,own checkpoint,97,1132.94,1124.43,1141.27,28000
+C-ppo_control_100-s1-c84fc94d,C/07,C/07 control (+100c),1,ppo_control_100_s1_ppo_c59,own checkpoint,77,1125.85,1117.34,1134.2,28000
+C-ppo_control_100-s1-c84fc94d,C/07,C/07 control (+100c),1,ppo_control_100_s1_ppo_c29,own checkpoint,47,1098.82,1090.13,1107.33,28000
+C-ppo_control_100-s1-c84fc94d,C/07,C/07 control (+100c),1,abomasnow_rule,rule bot,,1072.4,1058.57,1085.94,10000
+C-ppo_control_100-s1-c84fc94d,C/07,C/07 control (+100c),1,ppo_control_100_s1_ppo_c14,own checkpoint,32,1066.89,1057.98,1075.62,28000
+C-ppo_control_100-s1-c84fc94d,C/07,C/07 control (+100c),1,heldout_abomasnow_gbdt,held-out,,1046.46,1032.29,1060.34,10000
+C-ppo_control_100-s1-c84fc94d,C/07,C/07 control (+100c),1,dragapult_rule,rule bot,,1012.2,997.49,1026.62,10000
+C-ppo_control_100-s1-c84fc94d,C/07,C/07 control (+100c),1,b0_ppo,B0 PPO,17,994.0,979.07,1008.64,10000
+C-ppo_control_100-s1-c84fc94d,C/07,C/07 control (+100c),1,lucario_rule,rule bot,,974.0,958.87,988.83,10000
+C-ppo_control_100-s1-c84fc94d,C/07,C/07 control (+100c),1,b0_gbdt,teacher,,936.97,921.42,952.21,10000
+C-ppo_control_100-s1-c84fc94d,C/07,C/07 control (+100c),1,b0_transformer,start,-1,904.82,888.9,920.43,10000
+C-ppo_control_100-s1-c84fc94d,C/07,C/07 control (+100c),1,heldout_dragapult_gbdt,held-out,,896.57,880.59,912.23,10000
+C-ppo_control_100-s1-c84fc94d,C/07,C/07 control (+100c),1,iono_rule,rule bot,,810.87,793.66,827.74,10000
+C-ppo_control_100-s1-c84fc94d,C/07,C/07 control (+100c),1,heldout_iono_gbdt,held-out,,782.49,764.8,799.82,10000
+C-ppo_control_100-s2-c84fc94d,C/07,C/07 control (+100c),2,ppo_control_100_s2_ppo,own final,117,1153.2,1144.84,1161.39,28000
+C-ppo_control_100-s2-c84fc94d,C/07,C/07 control (+100c),2,ppo_control_100_s2_ppo_c79,own checkpoint,97,1139.12,1130.72,1147.36,28000
+C-ppo_control_100-s2-c84fc94d,C/07,C/07 control (+100c),2,ppo_control_100_s2_ppo_c59,own checkpoint,77,1128.79,1120.27,1137.15,28000
+C-ppo_control_100-s2-c84fc94d,C/07,C/07 control (+100c),2,ppo_control_100_s2_ppo_c29,own checkpoint,47,1096.01,1087.38,1104.48,28000
+C-ppo_control_100-s2-c84fc94d,C/07,C/07 control (+100c),2,ppo_control_100_s2_ppo_c14,own checkpoint,32,1072.11,1063.44,1080.61,28000
+C-ppo_control_100-s2-c84fc94d,C/07,C/07 control (+100c),2,abomasnow_rule,rule bot,,1048.76,1034.64,1062.59,10000
+C-ppo_control_100-s2-c84fc94d,C/07,C/07 control (+100c),2,heldout_abomasnow_gbdt,held-out,,1026.03,1011.63,1040.14,10000
+C-ppo_control_100-s2-c84fc94d,C/07,C/07 control (+100c),2,b0_ppo,B0 PPO,17,1009.65,995.04,1023.96,10000
+C-ppo_control_100-s2-c84fc94d,C/07,C/07 control (+100c),2,dragapult_rule,rule bot,,997.07,982.32,1011.53,10000
+C-ppo_control_100-s2-c84fc94d,C/07,C/07 control (+100c),2,lucario_rule,rule bot,,964.9,949.77,979.71,10000
+C-ppo_control_100-s2-c84fc94d,C/07,C/07 control (+100c),2,b0_gbdt,teacher,,930.66,915.14,945.86,10000
+C-ppo_control_100-s2-c84fc94d,C/07,C/07 control (+100c),2,b0_transformer,start,-1,920.41,904.77,935.73,10000
+C-ppo_control_100-s2-c84fc94d,C/07,C/07 control (+100c),2,heldout_dragapult_gbdt,held-out,,896.27,880.36,911.88,10000
+C-ppo_control_100-s2-c84fc94d,C/07,C/07 control (+100c),2,iono_rule,rule bot,,826.07,809.24,842.56,10000
+C-ppo_control_100-s2-c84fc94d,C/07,C/07 control (+100c),2,heldout_iono_gbdt,held-out,,790.95,773.57,808.0,10000
+C-ppo_dragapult_expert-s0-4b954ba0,C/10,C/10 Dragapult expert,0,ppo_dragapult_expert_s0_ppo_c9,own checkpoint,127,1164.02,1154.97,1172.9,22000
+C-ppo_dragapult_expert-s0-4b954ba0,C/10,C/10 Dragapult expert,0,ppo_dragapult_expert_s0_ppo,own final,137,1158.4,1149.14,1167.47,22000
+C-ppo_dragapult_expert-s0-4b954ba0,C/10,C/10 Dragapult expert,0,abomasnow_rule,rule bot,,1083.33,1063.38,1102.87,4000
+C-ppo_dragapult_expert-s0-4b954ba0,C/10,C/10 Dragapult expert,0,b0_ppo,B0 PPO,17,1063.58,1043.07,1083.69,4000
+C-ppo_dragapult_expert-s0-4b954ba0,C/10,C/10 Dragapult expert,0,heldout_abomasnow_gbdt,held-out,,1062.56,1042.03,1082.69,4000
+C-ppo_dragapult_expert-s0-4b954ba0,C/10,C/10 Dragapult expert,0,lucario_rule,rule bot,,1000.68,978.4,1022.52,4000
+C-ppo_dragapult_expert-s0-4b954ba0,C/10,C/10 Dragapult expert,0,b0_gbdt,teacher,,972.78,949.75,995.34,4000
+C-ppo_dragapult_expert-s0-4b954ba0,C/10,C/10 Dragapult expert,0,dragapult_rule,rule bot,,969.58,946.53,992.17,4000
+C-ppo_dragapult_expert-s0-4b954ba0,C/10,C/10 Dragapult expert,0,b0_transformer,start,-1,954.31,930.8,977.35,4000
+C-ppo_dragapult_expert-s0-4b954ba0,C/10,C/10 Dragapult expert,0,iono_rule,rule bot,,882.31,856.88,907.22,4000
+C-ppo_dragapult_expert-s0-4b954ba0,C/10,C/10 Dragapult expert,0,heldout_dragapult_gbdt,held-out,,853.46,827.25,879.15,4000
+C-ppo_dragapult_expert-s0-4b954ba0,C/10,C/10 Dragapult expert,0,heldout_iono_gbdt,held-out,,834.98,808.14,861.27,4000
+C-ppo_dragapult_expert-s1-4b954ba0,C/10,C/10 Dragapult expert,1,ppo_dragapult_expert_s1_ppo_c9,own checkpoint,127,1167.81,1158.3,1177.13,22000
+C-ppo_dragapult_expert-s1-4b954ba0,C/10,C/10 Dragapult expert,1,ppo_dragapult_expert_s1_ppo,own final,137,1164.52,1155.11,1173.74,22000
+C-ppo_dragapult_expert-s1-4b954ba0,C/10,C/10 Dragapult expert,1,abomasnow_rule,rule bot,,1128.7,1109.43,1147.59,4000
+C-ppo_dragapult_expert-s1-4b954ba0,C/10,C/10 Dragapult expert,1,heldout_abomasnow_gbdt,held-out,,1101.95,1082.02,1121.49,4000
+C-ppo_dragapult_expert-s1-4b954ba0,C/10,C/10 Dragapult expert,1,b0_ppo,B0 PPO,17,1015.94,993.65,1037.79,4000
+C-ppo_dragapult_expert-s1-4b954ba0,C/10,C/10 Dragapult expert,1,lucario_rule,rule bot,,1003.43,980.75,1025.65,4000
+C-ppo_dragapult_expert-s1-4b954ba0,C/10,C/10 Dragapult expert,1,dragapult_rule,rule bot,,1000.09,977.32,1022.41,4000
+C-ppo_dragapult_expert-s1-4b954ba0,C/10,C/10 Dragapult expert,1,b0_gbdt,teacher,,960.88,936.88,984.4,4000
+C-ppo_dragapult_expert-s1-4b954ba0,C/10,C/10 Dragapult expert,1,b0_transformer,start,-1,922.64,897.44,947.35,4000
+C-ppo_dragapult_expert-s1-4b954ba0,C/10,C/10 Dragapult expert,1,iono_rule,rule bot,,857.32,829.95,884.14,4000
+C-ppo_dragapult_expert-s1-4b954ba0,C/10,C/10 Dragapult expert,1,heldout_dragapult_gbdt,held-out,,855.8,828.38,882.67,4000
+C-ppo_dragapult_expert-s1-4b954ba0,C/10,C/10 Dragapult expert,1,heldout_iono_gbdt,held-out,,820.91,792.19,849.05,4000
+C-ppo_dragapult_expert-s2-4b954ba0,C/10,C/10 Dragapult expert,2,ppo_dragapult_expert_s2_ppo_c9,own checkpoint,127,1178.12,1169.15,1186.91,22000
+C-ppo_dragapult_expert-s2-4b954ba0,C/10,C/10 Dragapult expert,2,ppo_dragapult_expert_s2_ppo,own final,137,1160.38,1151.0,1169.57,22000
+C-ppo_dragapult_expert-s2-4b954ba0,C/10,C/10 Dragapult expert,2,abomasnow_rule,rule bot,,1089.81,1070.22,1109.01,4000
+C-ppo_dragapult_expert-s2-4b954ba0,C/10,C/10 Dragapult expert,2,heldout_abomasnow_gbdt,held-out,,1067.65,1047.37,1087.53,4000
+C-ppo_dragapult_expert-s2-4b954ba0,C/10,C/10 Dragapult expert,2,b0_ppo,B0 PPO,17,1038.83,1017.65,1059.59,4000
+C-ppo_dragapult_expert-s2-4b954ba0,C/10,C/10 Dragapult expert,2,lucario_rule,rule bot,,993.37,970.85,1015.43,4000
+C-ppo_dragapult_expert-s2-4b954ba0,C/10,C/10 Dragapult expert,2,dragapult_rule,rule bot,,989.74,967.13,1011.9,4000
+C-ppo_dragapult_expert-s2-4b954ba0,C/10,C/10 Dragapult expert,2,b0_gbdt,teacher,,969.65,946.44,992.4,4000
+C-ppo_dragapult_expert-s2-4b954ba0,C/10,C/10 Dragapult expert,2,b0_transformer,start,-1,950.74,927.01,974.0,4000
+C-ppo_dragapult_expert-s2-4b954ba0,C/10,C/10 Dragapult expert,2,heldout_dragapult_gbdt,held-out,,870.85,844.87,896.3,4000
+C-ppo_dragapult_expert-s2-4b954ba0,C/10,C/10 Dragapult expert,2,iono_rule,rule bot,,861.51,835.18,887.31,4000
+C-ppo_dragapult_expert-s2-4b954ba0,C/10,C/10 Dragapult expert,2,heldout_iono_gbdt,held-out,,829.36,801.98,856.19,4000
 C-ppo_league-s0-a00bacd2,C/04,C/04 snapshot league,0,ppo_league_s0_ppo,own final,17,1076.29,1061.29,1090.99,2200
 C-ppo_league-s0-a00bacd2,C/04,C/04 snapshot league,0,c01_final,C/01 final,11,1067.46,1052.43,1082.19,2200
 C-ppo_league-s0-a00bacd2,C/04,C/04 snapshot league,0,ppo_league_s0_ppo_c2,own checkpoint,14,1058.18,1043.36,1072.7,2200
@@ -230,6 +311,78 @@ C-ppo_league_pfsp-s2-073d3c90,C/05,C/05 league + PFSP,2,heldout_dragapult_gbdt,h
 C-ppo_league_pfsp-s2-073d3c90,C/05,C/05 league + PFSP,2,iono_rule,rule bot,,942.04,929.03,954.8,2200
 C-ppo_league_pfsp-s2-073d3c90,C/05,C/05 league + PFSP,2,heldout_abomasnow_gbdt,held-out,,941.1,928.06,953.88,2200
 C-ppo_league_pfsp-s2-073d3c90,C/05,C/05 league + PFSP,2,heldout_iono_gbdt,held-out,,900.84,888.0,913.42,2200
+C-ppo_other_deck_pool-s0-b58b1792,C/08,C/08 other-deck pool,0,ppo_other_deck_pool_s0_ppo,own final,47,1127.88,1118.65,1136.94,22000
+C-ppo_other_deck_pool-s0-b58b1792,C/08,C/08 other-deck pool,0,ppo_other_deck_pool_s0_ppo_c14,own checkpoint,32,1111.69,1102.6,1120.59,22000
+C-ppo_other_deck_pool-s0-b58b1792,C/08,C/08 other-deck pool,0,b0_ppo,B0 PPO,17,1068.64,1047.5,1089.35,4000
+C-ppo_other_deck_pool-s0-b58b1792,C/08,C/08 other-deck pool,0,abomasnow_rule,rule bot,,1060.97,1039.66,1081.87,4000
+C-ppo_other_deck_pool-s0-b58b1792,C/08,C/08 other-deck pool,0,heldout_abomasnow_gbdt,held-out,,1038.72,1016.92,1060.07,4000
+C-ppo_other_deck_pool-s0-b58b1792,C/08,C/08 other-deck pool,0,dragapult_rule,rule bot,,1033.4,1011.5,1054.87,4000
+C-ppo_other_deck_pool-s0-b58b1792,C/08,C/08 other-deck pool,0,lucario_rule,rule bot,,1010.95,988.65,1032.81,4000
+C-ppo_other_deck_pool-s0-b58b1792,C/08,C/08 other-deck pool,0,b0_gbdt,teacher,,971.39,948.53,993.79,4000
+C-ppo_other_deck_pool-s0-b58b1792,C/08,C/08 other-deck pool,0,b0_transformer,start,-1,954.24,931.19,976.84,4000
+C-ppo_other_deck_pool-s0-b58b1792,C/08,C/08 other-deck pool,0,heldout_dragapult_gbdt,held-out,,944.31,921.17,966.98,4000
+C-ppo_other_deck_pool-s0-b58b1792,C/08,C/08 other-deck pool,0,iono_rule,rule bot,,853.65,829.36,877.47,4000
+C-ppo_other_deck_pool-s0-b58b1792,C/08,C/08 other-deck pool,0,heldout_iono_gbdt,held-out,,824.15,799.36,848.44,4000
+C-ppo_other_deck_pool-s1-b58b1792,C/08,C/08 other-deck pool,1,ppo_other_deck_pool_s1_ppo,own final,47,1137.8,1128.69,1146.73,22000
+C-ppo_other_deck_pool-s1-b58b1792,C/08,C/08 other-deck pool,1,ppo_other_deck_pool_s1_ppo_c14,own checkpoint,32,1109.57,1100.5,1118.47,22000
+C-ppo_other_deck_pool-s1-b58b1792,C/08,C/08 other-deck pool,1,abomasnow_rule,rule bot,,1076.94,1056.29,1097.18,4000
+C-ppo_other_deck_pool-s1-b58b1792,C/08,C/08 other-deck pool,1,heldout_abomasnow_gbdt,held-out,,1049.32,1027.98,1070.24,4000
+C-ppo_other_deck_pool-s1-b58b1792,C/08,C/08 other-deck pool,1,dragapult_rule,rule bot,,1036.23,1014.6,1057.42,4000
+C-ppo_other_deck_pool-s1-b58b1792,C/08,C/08 other-deck pool,1,b0_ppo,B0 PPO,17,1028.46,1006.67,1049.82,4000
+C-ppo_other_deck_pool-s1-b58b1792,C/08,C/08 other-deck pool,1,lucario_rule,rule bot,,1017.67,995.68,1039.22,4000
+C-ppo_other_deck_pool-s1-b58b1792,C/08,C/08 other-deck pool,1,b0_gbdt,teacher,,971.36,948.62,993.64,4000
+C-ppo_other_deck_pool-s1-b58b1792,C/08,C/08 other-deck pool,1,b0_transformer,start,-1,951.19,928.18,973.74,4000
+C-ppo_other_deck_pool-s1-b58b1792,C/08,C/08 other-deck pool,1,heldout_dragapult_gbdt,held-out,,929.75,906.47,952.57,4000
+C-ppo_other_deck_pool-s1-b58b1792,C/08,C/08 other-deck pool,1,iono_rule,rule bot,,864.66,840.47,888.37,4000
+C-ppo_other_deck_pool-s1-b58b1792,C/08,C/08 other-deck pool,1,heldout_iono_gbdt,held-out,,827.04,802.24,851.34,4000
+C-ppo_other_deck_pool-s2-b58b1792,C/08,C/08 other-deck pool,2,ppo_other_deck_pool_s2_ppo,own final,47,1140.36,1131.62,1148.93,22000
+C-ppo_other_deck_pool-s2-b58b1792,C/08,C/08 other-deck pool,2,ppo_other_deck_pool_s2_ppo_c14,own checkpoint,32,1114.21,1104.76,1123.48,22000
+C-ppo_other_deck_pool-s2-b58b1792,C/08,C/08 other-deck pool,2,abomasnow_rule,rule bot,,1070.71,1050.03,1090.98,4000
+C-ppo_other_deck_pool-s2-b58b1792,C/08,C/08 other-deck pool,2,b0_ppo,B0 PPO,17,1051.66,1030.51,1072.39,4000
+C-ppo_other_deck_pool-s2-b58b1792,C/08,C/08 other-deck pool,2,heldout_abomasnow_gbdt,held-out,,1046.4,1025.07,1067.3,4000
+C-ppo_other_deck_pool-s2-b58b1792,C/08,C/08 other-deck pool,2,dragapult_rule,rule bot,,1013.98,991.95,1035.57,4000
+C-ppo_other_deck_pool-s2-b58b1792,C/08,C/08 other-deck pool,2,lucario_rule,rule bot,,1007.36,985.21,1029.07,4000
+C-ppo_other_deck_pool-s2-b58b1792,C/08,C/08 other-deck pool,2,b0_gbdt,teacher,,979.98,957.37,1002.15,4000
+C-ppo_other_deck_pool-s2-b58b1792,C/08,C/08 other-deck pool,2,b0_transformer,start,-1,967.97,945.18,990.3,4000
+C-ppo_other_deck_pool-s2-b58b1792,C/08,C/08 other-deck pool,2,heldout_dragapult_gbdt,held-out,,927.82,904.47,950.7,4000
+C-ppo_other_deck_pool-s2-b58b1792,C/08,C/08 other-deck pool,2,iono_rule,rule bot,,855.04,830.65,878.93,4000
+C-ppo_other_deck_pool-s2-b58b1792,C/08,C/08 other-deck pool,2,heldout_iono_gbdt,held-out,,824.51,799.54,848.97,4000
+C-ppo_prize_shaping-s0-67574157,C/09,C/09 prize shaping,0,ppo_prize_shaping_s0_ppo,own final,47,1132.94,1124.05,1141.66,22000
+C-ppo_prize_shaping-s0-67574157,C/09,C/09 prize shaping,0,ppo_prize_shaping_s0_ppo_c14,own checkpoint,32,1109.13,1099.9,1118.19,22000
+C-ppo_prize_shaping-s0-67574157,C/09,C/09 prize shaping,0,b0_ppo,B0 PPO,17,1061.37,1040.37,1081.95,4000
+C-ppo_prize_shaping-s0-67574157,C/09,C/09 prize shaping,0,abomasnow_rule,rule bot,,1053.7,1032.5,1074.47,4000
+C-ppo_prize_shaping-s0-67574157,C/09,C/09 prize shaping,0,dragapult_rule,rule bot,,1035.26,1013.64,1056.44,4000
+C-ppo_prize_shaping-s0-67574157,C/09,C/09 prize shaping,0,heldout_abomasnow_gbdt,held-out,,1032.53,1010.87,1053.77,4000
+C-ppo_prize_shaping-s0-67574157,C/09,C/09 prize shaping,0,lucario_rule,rule bot,,1011.1,989.03,1032.73,4000
+C-ppo_prize_shaping-s0-67574157,C/09,C/09 prize shaping,0,b0_gbdt,teacher,,974.4,951.78,996.57,4000
+C-ppo_prize_shaping-s0-67574157,C/09,C/09 prize shaping,0,heldout_dragapult_gbdt,held-out,,955.32,932.46,977.72,4000
+C-ppo_prize_shaping-s0-67574157,C/09,C/09 prize shaping,0,b0_transformer,start,-1,945.27,922.3,967.79,4000
+C-ppo_prize_shaping-s0-67574157,C/09,C/09 prize shaping,0,iono_rule,rule bot,,857.63,833.61,881.16,4000
+C-ppo_prize_shaping-s0-67574157,C/09,C/09 prize shaping,0,heldout_iono_gbdt,held-out,,831.35,806.93,855.27,4000
+C-ppo_prize_shaping-s1-67574157,C/09,C/09 prize shaping,1,ppo_prize_shaping_s1_ppo,own final,47,1110.81,1101.77,1119.67,22000
+C-ppo_prize_shaping-s1-67574157,C/09,C/09 prize shaping,1,ppo_prize_shaping_s1_ppo_c14,own checkpoint,32,1093.27,1084.09,1102.27,22000
+C-ppo_prize_shaping-s1-67574157,C/09,C/09 prize shaping,1,dragapult_rule,rule bot,,1055.38,1033.85,1076.49,4000
+C-ppo_prize_shaping-s1-67574157,C/09,C/09 prize shaping,1,abomasnow_rule,rule bot,,1052.25,1030.65,1073.42,4000
+C-ppo_prize_shaping-s1-67574157,C/09,C/09 prize shaping,1,b0_ppo,B0 PPO,17,1037.92,1016.03,1059.38,4000
+C-ppo_prize_shaping-s1-67574157,C/09,C/09 prize shaping,1,heldout_abomasnow_gbdt,held-out,,1026.71,1004.62,1048.37,4000
+C-ppo_prize_shaping-s1-67574157,C/09,C/09 prize shaping,1,lucario_rule,rule bot,,1021.65,999.48,1043.38,4000
+C-ppo_prize_shaping-s1-67574157,C/09,C/09 prize shaping,1,b0_gbdt,teacher,,977.55,954.9,999.75,4000
+C-ppo_prize_shaping-s1-67574157,C/09,C/09 prize shaping,1,heldout_dragapult_gbdt,held-out,,963.69,940.95,985.97,4000
+C-ppo_prize_shaping-s1-67574157,C/09,C/09 prize shaping,1,b0_transformer,start,-1,956.4,933.62,978.72,4000
+C-ppo_prize_shaping-s1-67574157,C/09,C/09 prize shaping,1,iono_rule,rule bot,,875.53,852.39,898.21,4000
+C-ppo_prize_shaping-s1-67574157,C/09,C/09 prize shaping,1,heldout_iono_gbdt,held-out,,828.83,805.34,851.85,4000
+C-ppo_prize_shaping-s2-67574157,C/09,C/09 prize shaping,2,ppo_prize_shaping_s2_ppo,own final,47,1144.2,1135.31,1152.92,22000
+C-ppo_prize_shaping-s2-67574157,C/09,C/09 prize shaping,2,ppo_prize_shaping_s2_ppo_c14,own checkpoint,32,1112.81,1103.65,1121.79,22000
+C-ppo_prize_shaping-s2-67574157,C/09,C/09 prize shaping,2,abomasnow_rule,rule bot,,1073.94,1053.51,1093.97,4000
+C-ppo_prize_shaping-s2-67574157,C/09,C/09 prize shaping,2,heldout_abomasnow_gbdt,held-out,,1049.41,1028.32,1070.07,4000
+C-ppo_prize_shaping-s2-67574157,C/09,C/09 prize shaping,2,b0_ppo,B0 PPO,17,1033.18,1011.74,1054.2,4000
+C-ppo_prize_shaping-s2-67574157,C/09,C/09 prize shaping,2,dragapult_rule,rule bot,,1025.44,1003.8,1046.66,4000
+C-ppo_prize_shaping-s2-67574157,C/09,C/09 prize shaping,2,lucario_rule,rule bot,,1003.86,981.78,1025.51,4000
+C-ppo_prize_shaping-s2-67574157,C/09,C/09 prize shaping,2,b0_gbdt,teacher,,969.16,946.48,991.38,4000
+C-ppo_prize_shaping-s2-67574157,C/09,C/09 prize shaping,2,b0_transformer,start,-1,958.52,935.67,980.9,4000
+C-ppo_prize_shaping-s2-67574157,C/09,C/09 prize shaping,2,heldout_dragapult_gbdt,held-out,,933.38,910.17,956.12,4000
+C-ppo_prize_shaping-s2-67574157,C/09,C/09 prize shaping,2,iono_rule,rule bot,,871.26,847.21,894.83,4000
+C-ppo_prize_shaping-s2-67574157,C/09,C/09 prize shaping,2,heldout_iono_gbdt,held-out,,824.83,799.95,849.21,4000
 C-sprint3_eval-s0-08b58908,C/06,C/06 · C/04 league,0,c04_league,own final,,1073.46,1059.17,1087.47,2400
 C-sprint3_eval-s0-08b58908,C/06,C/06 · C/03 continue,0,c03_continue,own final,,1072.71,1058.39,1086.73,2400
 C-sprint3_eval-s0-08b58908,C/06,C/06 · C/05 league + PFSP,0,c05_league_pfsp,own final,,1062.5,1048.18,1076.53,2400

@@ -155,6 +155,66 @@ C-ppo_continue-s2-4cbddd27,C/03,C/03 continue (control),2,held-out Iono GBDT,200
 C-ppo_continue-s2-4cbddd27,C/03,C/03 continue (control),2,Iono rule bot,200,152,0,48,0.76,0.6963,0.8139
 C-ppo_continue-s2-4cbddd27,C/03,C/03 continue (control),2,Lucario rule bot,200,109,0,91,0.545,0.4758,0.6125
 C-ppo_continue-s2-4cbddd27,C/03,C/03 continue (control),2,start Transformer,200,124,0,76,0.62,0.5511,0.6844
+C-ppo_control_100-s0-c84fc94d,C/07,C/07 control (+100c),0,Abomasnow rule bot,2000,1279,1,720,0.6398,0.6185,0.6605
+C-ppo_control_100-s0-c84fc94d,C/07,C/07 control (+100c),0,GBDT teacher,2000,1533,2,465,0.767,0.748,0.785
+C-ppo_control_100-s0-c84fc94d,C/07,C/07 control (+100c),0,B0 PPO,2000,1313,6,681,0.658,0.6369,0.6785
+C-ppo_control_100-s0-c84fc94d,C/07,C/07 control (+100c),0,B0 Transformer,2000,1584,10,406,0.7945,0.7762,0.8116
+C-ppo_control_100-s0-c84fc94d,C/07,C/07 control (+100c),0,Dragapult rule bot,2000,1411,0,589,0.7055,0.6851,0.7251
+C-ppo_control_100-s0-c84fc94d,C/07,C/07 control (+100c),0,held-out Abomasnow GBDT,2000,1311,1,688,0.6558,0.6346,0.6763
+C-ppo_control_100-s0-c84fc94d,C/07,C/07 control (+100c),0,held-out Dragapult GBDT,2000,1596,1,403,0.7983,0.7801,0.8153
+C-ppo_control_100-s0-c84fc94d,C/07,C/07 control (+100c),0,held-out Iono GBDT,2000,1765,0,235,0.8825,0.8676,0.8959
+C-ppo_control_100-s0-c84fc94d,C/07,C/07 control (+100c),0,Iono rule bot,2000,1679,0,321,0.8395,0.8228,0.8549
+C-ppo_control_100-s0-c84fc94d,C/07,C/07 control (+100c),0,Lucario rule bot,2000,1434,4,562,0.718,0.6979,0.7373
+C-ppo_control_100-s1-c84fc94d,C/07,C/07 control (+100c),1,Abomasnow rule bot,2000,1142,1,857,0.5713,0.5494,0.5928
+C-ppo_control_100-s1-c84fc94d,C/07,C/07 control (+100c),1,GBDT teacher,2000,1530,3,467,0.7658,0.7467,0.7838
+C-ppo_control_100-s1-c84fc94d,C/07,C/07 control (+100c),1,B0 PPO,2000,1411,5,584,0.7067,0.6864,0.7263
+C-ppo_control_100-s1-c84fc94d,C/07,C/07 control (+100c),1,B0 Transformer,2000,1611,2,387,0.806,0.7881,0.8227
+C-ppo_control_100-s1-c84fc94d,C/07,C/07 control (+100c),1,Dragapult rule bot,2000,1388,1,611,0.6943,0.6737,0.7141
+C-ppo_control_100-s1-c84fc94d,C/07,C/07 control (+100c),1,held-out Abomasnow GBDT,2000,1215,1,784,0.6078,0.5862,0.6289
+C-ppo_control_100-s1-c84fc94d,C/07,C/07 control (+100c),1,held-out Dragapult GBDT,2000,1662,1,337,0.8313,0.8142,0.847
+C-ppo_control_100-s1-c84fc94d,C/07,C/07 control (+100c),1,held-out Iono GBDT,2000,1767,0,233,0.8835,0.8687,0.8968
+C-ppo_control_100-s1-c84fc94d,C/07,C/07 control (+100c),1,Iono rule bot,2000,1744,0,256,0.872,0.8566,0.8859
+C-ppo_control_100-s1-c84fc94d,C/07,C/07 control (+100c),1,Lucario rule bot,2000,1467,2,531,0.734,0.7142,0.7529
+C-ppo_control_100-s2-c84fc94d,C/07,C/07 control (+100c),2,Abomasnow rule bot,2000,1268,0,732,0.634,0.6126,0.6548
+C-ppo_control_100-s2-c84fc94d,C/07,C/07 control (+100c),2,GBDT teacher,2000,1569,6,425,0.786,0.7675,0.8034
+C-ppo_control_100-s2-c84fc94d,C/07,C/07 control (+100c),2,B0 PPO,2000,1385,4,611,0.6935,0.6729,0.7133
+C-ppo_control_100-s2-c84fc94d,C/07,C/07 control (+100c),2,B0 Transformer,2000,1598,5,397,0.8003,0.7822,0.8172
+C-ppo_control_100-s2-c84fc94d,C/07,C/07 control (+100c),2,Dragapult rule bot,2000,1402,4,594,0.702,0.6816,0.7216
+C-ppo_control_100-s2-c84fc94d,C/07,C/07 control (+100c),2,held-out Abomasnow GBDT,2000,1346,1,653,0.6733,0.6524,0.6935
+C-ppo_control_100-s2-c84fc94d,C/07,C/07 control (+100c),2,held-out Dragapult GBDT,2000,1635,1,364,0.8177,0.8002,0.8341
+C-ppo_control_100-s2-c84fc94d,C/07,C/07 control (+100c),2,held-out Iono GBDT,2000,1769,0,231,0.8845,0.8697,0.8978
+C-ppo_control_100-s2-c84fc94d,C/07,C/07 control (+100c),2,Iono rule bot,2000,1730,0,270,0.865,0.8493,0.8793
+C-ppo_control_100-s2-c84fc94d,C/07,C/07 control (+100c),2,Lucario rule bot,2000,1501,0,499,0.7505,0.7311,0.769
+C-ppo_dragapult_expert-s0-4b954ba0,C/10,C/10 Dragapult expert,0,Abomasnow rule bot,2000,1208,0,792,0.604,0.5824,0.6252
+C-ppo_dragapult_expert-s0-4b954ba0,C/10,C/10 Dragapult expert,0,GBDT teacher,2000,1480,1,519,0.7402,0.7206,0.759
+C-ppo_dragapult_expert-s0-4b954ba0,C/10,C/10 Dragapult expert,0,B0 PPO,2000,1271,5,724,0.6368,0.6154,0.6575
+C-ppo_dragapult_expert-s0-4b954ba0,C/10,C/10 Dragapult expert,0,B0 Transformer,2000,1515,5,480,0.7588,0.7395,0.777
+C-ppo_dragapult_expert-s0-4b954ba0,C/10,C/10 Dragapult expert,0,Dragapult rule bot,2000,1542,0,458,0.771,0.7521,0.7889
+C-ppo_dragapult_expert-s0-4b954ba0,C/10,C/10 Dragapult expert,0,held-out Abomasnow GBDT,2000,1255,0,745,0.6275,0.6061,0.6484
+C-ppo_dragapult_expert-s0-4b954ba0,C/10,C/10 Dragapult expert,0,held-out Dragapult GBDT,2000,1738,1,261,0.8692,0.8538,0.8833
+C-ppo_dragapult_expert-s0-4b954ba0,C/10,C/10 Dragapult expert,0,held-out Iono GBDT,2000,1720,1,279,0.8602,0.8444,0.8748
+C-ppo_dragapult_expert-s0-4b954ba0,C/10,C/10 Dragapult expert,0,Iono rule bot,2000,1642,0,358,0.821,0.8036,0.8372
+C-ppo_dragapult_expert-s0-4b954ba0,C/10,C/10 Dragapult expert,0,Lucario rule bot,2000,1425,2,573,0.713,0.6928,0.7324
+C-ppo_dragapult_expert-s1-4b954ba0,C/10,C/10 Dragapult expert,1,Abomasnow rule bot,2000,1079,0,921,0.5395,0.5176,0.5612
+C-ppo_dragapult_expert-s1-4b954ba0,C/10,C/10 Dragapult expert,1,GBDT teacher,2000,1530,2,468,0.7655,0.7464,0.7835
+C-ppo_dragapult_expert-s1-4b954ba0,C/10,C/10 Dragapult expert,1,B0 PPO,2000,1405,2,593,0.703,0.6826,0.7226
+C-ppo_dragapult_expert-s1-4b954ba0,C/10,C/10 Dragapult expert,1,B0 Transformer,2000,1602,0,398,0.801,0.7829,0.8179
+C-ppo_dragapult_expert-s1-4b954ba0,C/10,C/10 Dragapult expert,1,Dragapult rule bot,2000,1456,0,544,0.728,0.7081,0.7471
+C-ppo_dragapult_expert-s1-4b954ba0,C/10,C/10 Dragapult expert,1,held-out Abomasnow GBDT,2000,1166,0,834,0.583,0.5613,0.6044
+C-ppo_dragapult_expert-s1-4b954ba0,C/10,C/10 Dragapult expert,1,held-out Dragapult GBDT,2000,1726,0,274,0.863,0.8472,0.8774
+C-ppo_dragapult_expert-s1-4b954ba0,C/10,C/10 Dragapult expert,1,held-out Iono GBDT,2000,1766,0,234,0.883,0.8682,0.8964
+C-ppo_dragapult_expert-s1-4b954ba0,C/10,C/10 Dragapult expert,1,Iono rule bot,2000,1705,0,295,0.8525,0.8363,0.8674
+C-ppo_dragapult_expert-s1-4b954ba0,C/10,C/10 Dragapult expert,1,Lucario rule bot,2000,1419,2,579,0.71,0.6897,0.7295
+C-ppo_dragapult_expert-s2-4b954ba0,C/10,C/10 Dragapult expert,2,Abomasnow rule bot,2000,1200,0,800,0.6,0.5784,0.6213
+C-ppo_dragapult_expert-s2-4b954ba0,C/10,C/10 Dragapult expert,2,GBDT teacher,2000,1497,1,502,0.7488,0.7293,0.7673
+C-ppo_dragapult_expert-s2-4b954ba0,C/10,C/10 Dragapult expert,2,B0 PPO,2000,1340,1,659,0.6703,0.6493,0.6905
+C-ppo_dragapult_expert-s2-4b954ba0,C/10,C/10 Dragapult expert,2,B0 Transformer,2000,1526,4,470,0.764,0.7449,0.7821
+C-ppo_dragapult_expert-s2-4b954ba0,C/10,C/10 Dragapult expert,2,Dragapult rule bot,2000,1501,0,499,0.7505,0.7311,0.769
+C-ppo_dragapult_expert-s2-4b954ba0,C/10,C/10 Dragapult expert,2,held-out Abomasnow GBDT,2000,1259,0,741,0.6295,0.6081,0.6504
+C-ppo_dragapult_expert-s2-4b954ba0,C/10,C/10 Dragapult expert,2,held-out Dragapult GBDT,2000,1712,1,287,0.8562,0.8402,0.8709
+C-ppo_dragapult_expert-s2-4b954ba0,C/10,C/10 Dragapult expert,2,held-out Iono GBDT,2000,1738,0,262,0.869,0.8535,0.8831
+C-ppo_dragapult_expert-s2-4b954ba0,C/10,C/10 Dragapult expert,2,Iono rule bot,2000,1684,0,316,0.842,0.8254,0.8573
+C-ppo_dragapult_expert-s2-4b954ba0,C/10,C/10 Dragapult expert,2,Lucario rule bot,2000,1432,2,566,0.7165,0.6963,0.7358
 C-ppo_league-s0-a00bacd2,C/04,C/04 snapshot league,0,Abomasnow rule bot,200,121,0,79,0.605,0.5359,0.6702
 C-ppo_league-s0-a00bacd2,C/04,C/04 snapshot league,0,C/01 final,200,105,0,95,0.525,0.456,0.5931
 C-ppo_league-s0-a00bacd2,C/04,C/04 snapshot league,0,Dragapult rule bot,200,100,1,99,0.5025,0.4338,0.5711
@@ -215,6 +275,66 @@ C-ppo_league_pfsp-s2-073d3c90,C/05,C/05 league + PFSP,2,held-out Iono GBDT,200,1
 C-ppo_league_pfsp-s2-073d3c90,C/05,C/05 league + PFSP,2,Iono rule bot,200,152,0,48,0.76,0.6963,0.8139
 C-ppo_league_pfsp-s2-073d3c90,C/05,C/05 league + PFSP,2,Lucario rule bot,200,100,0,100,0.5,0.4314,0.5686
 C-ppo_league_pfsp-s2-073d3c90,C/05,C/05 league + PFSP,2,start Transformer,200,119,0,81,0.595,0.5258,0.6606
+C-ppo_other_deck_pool-s0-b58b1792,C/08,C/08 other-deck pool,0,Abomasnow rule bot,2000,1174,0,826,0.587,0.5653,0.6084
+C-ppo_other_deck_pool-s0-b58b1792,C/08,C/08 other-deck pool,0,GBDT teacher,2000,1418,2,580,0.7095,0.6892,0.729
+C-ppo_other_deck_pool-s0-b58b1792,C/08,C/08 other-deck pool,0,B0 PPO,2000,1158,2,840,0.5795,0.5577,0.601
+C-ppo_other_deck_pool-s0-b58b1792,C/08,C/08 other-deck pool,0,B0 Transformer,2000,1456,2,542,0.7285,0.7086,0.7475
+C-ppo_other_deck_pool-s0-b58b1792,C/08,C/08 other-deck pool,0,Dragapult rule bot,2000,1284,1,715,0.6422,0.621,0.663
+C-ppo_other_deck_pool-s0-b58b1792,C/08,C/08 other-deck pool,0,held-out Abomasnow GBDT,2000,1228,0,772,0.614,0.5925,0.6351
+C-ppo_other_deck_pool-s0-b58b1792,C/08,C/08 other-deck pool,0,held-out Dragapult GBDT,2000,1520,2,478,0.7605,0.7413,0.7787
+C-ppo_other_deck_pool-s0-b58b1792,C/08,C/08 other-deck pool,0,held-out Iono GBDT,2000,1716,1,283,0.8582,0.8423,0.8729
+C-ppo_other_deck_pool-s0-b58b1792,C/08,C/08 other-deck pool,0,Iono rule bot,2000,1658,1,341,0.8293,0.8121,0.8451
+C-ppo_other_deck_pool-s0-b58b1792,C/08,C/08 other-deck pool,0,Lucario rule bot,2000,1338,1,661,0.6693,0.6483,0.6895
+C-ppo_other_deck_pool-s1-b58b1792,C/08,C/08 other-deck pool,1,Abomasnow rule bot,2000,1153,0,847,0.5765,0.5547,0.598
+C-ppo_other_deck_pool-s1-b58b1792,C/08,C/08 other-deck pool,1,GBDT teacher,2000,1456,2,542,0.7285,0.7086,0.7475
+C-ppo_other_deck_pool-s1-b58b1792,C/08,C/08 other-deck pool,1,B0 PPO,2000,1294,1,705,0.6472,0.626,0.6679
+C-ppo_other_deck_pool-s1-b58b1792,C/08,C/08 other-deck pool,1,B0 Transformer,2000,1510,1,489,0.7552,0.7359,0.7736
+C-ppo_other_deck_pool-s1-b58b1792,C/08,C/08 other-deck pool,1,Dragapult rule bot,2000,1296,4,700,0.649,0.6278,0.6696
+C-ppo_other_deck_pool-s1-b58b1792,C/08,C/08 other-deck pool,1,held-out Abomasnow GBDT,2000,1229,0,771,0.6145,0.593,0.6356
+C-ppo_other_deck_pool-s1-b58b1792,C/08,C/08 other-deck pool,1,held-out Dragapult GBDT,2000,1565,2,433,0.783,0.7644,0.8005
+C-ppo_other_deck_pool-s1-b58b1792,C/08,C/08 other-deck pool,1,held-out Iono GBDT,2000,1717,0,283,0.8585,0.8425,0.8731
+C-ppo_other_deck_pool-s1-b58b1792,C/08,C/08 other-deck pool,1,Iono rule bot,2000,1673,0,327,0.8365,0.8196,0.8521
+C-ppo_other_deck_pool-s1-b58b1792,C/08,C/08 other-deck pool,1,Lucario rule bot,2000,1315,2,683,0.658,0.6369,0.6785
+C-ppo_other_deck_pool-s2-b58b1792,C/08,C/08 other-deck pool,2,Abomasnow rule bot,2000,1174,1,825,0.5873,0.5655,0.6086
+C-ppo_other_deck_pool-s2-b58b1792,C/08,C/08 other-deck pool,2,GBDT teacher,2000,1430,0,570,0.715,0.6948,0.7344
+C-ppo_other_deck_pool-s2-b58b1792,C/08,C/08 other-deck pool,2,B0 PPO,2000,1268,4,728,0.635,0.6137,0.6558
+C-ppo_other_deck_pool-s2-b58b1792,C/08,C/08 other-deck pool,2,B0 Transformer,2000,1441,2,557,0.721,0.7009,0.7402
+C-ppo_other_deck_pool-s2-b58b1792,C/08,C/08 other-deck pool,2,Dragapult rule bot,2000,1341,2,657,0.671,0.6501,0.6912
+C-ppo_other_deck_pool-s2-b58b1792,C/08,C/08 other-deck pool,2,held-out Abomasnow GBDT,2000,1248,0,752,0.624,0.6026,0.645
+C-ppo_other_deck_pool-s2-b58b1792,C/08,C/08 other-deck pool,2,held-out Dragapult GBDT,2000,1553,2,445,0.777,0.7582,0.7947
+C-ppo_other_deck_pool-s2-b58b1792,C/08,C/08 other-deck pool,2,held-out Iono GBDT,2000,1730,0,270,0.865,0.8493,0.8793
+C-ppo_other_deck_pool-s2-b58b1792,C/08,C/08 other-deck pool,2,Iono rule bot,2000,1671,0,329,0.8355,0.8186,0.8511
+C-ppo_other_deck_pool-s2-b58b1792,C/08,C/08 other-deck pool,2,Lucario rule bot,2000,1356,2,642,0.6785,0.6577,0.6986
+C-ppo_prize_shaping-s0-67574157,C/09,C/09 prize shaping,0,Abomasnow rule bot,2000,1213,0,787,0.6065,0.5849,0.6277
+C-ppo_prize_shaping-s0-67574157,C/09,C/09 prize shaping,0,GBDT teacher,2000,1430,2,568,0.7155,0.6953,0.7348
+C-ppo_prize_shaping-s0-67574157,C/09,C/09 prize shaping,0,B0 PPO,2000,1206,3,791,0.6038,0.5821,0.625
+C-ppo_prize_shaping-s0-67574157,C/09,C/09 prize shaping,0,B0 Transformer,2000,1487,2,511,0.744,0.7244,0.7626
+C-ppo_prize_shaping-s0-67574157,C/09,C/09 prize shaping,0,Dragapult rule bot,2000,1265,3,732,0.6332,0.6119,0.6541
+C-ppo_prize_shaping-s0-67574157,C/09,C/09 prize shaping,0,held-out Abomasnow GBDT,2000,1282,0,718,0.641,0.6197,0.6617
+C-ppo_prize_shaping-s0-67574157,C/09,C/09 prize shaping,0,held-out Dragapult GBDT,2000,1460,7,533,0.7318,0.7119,0.7507
+C-ppo_prize_shaping-s0-67574157,C/09,C/09 prize shaping,0,held-out Iono GBDT,2000,1710,0,290,0.855,0.8389,0.8698
+C-ppo_prize_shaping-s0-67574157,C/09,C/09 prize shaping,0,Iono rule bot,2000,1662,0,338,0.831,0.8139,0.8468
+C-ppo_prize_shaping-s0-67574157,C/09,C/09 prize shaping,0,Lucario rule bot,2000,1336,0,664,0.668,0.6471,0.6883
+C-ppo_prize_shaping-s1-67574157,C/09,C/09 prize shaping,1,Abomasnow rule bot,2000,1158,0,842,0.579,0.5572,0.6005
+C-ppo_prize_shaping-s1-67574157,C/09,C/09 prize shaping,1,GBDT teacher,2000,1366,2,632,0.6835,0.6628,0.7035
+C-ppo_prize_shaping-s1-67574157,C/09,C/09 prize shaping,1,B0 PPO,2000,1214,4,782,0.608,0.5864,0.6292
+C-ppo_prize_shaping-s1-67574157,C/09,C/09 prize shaping,1,B0 Transformer,2000,1425,3,572,0.7133,0.693,0.7326
+C-ppo_prize_shaping-s1-67574157,C/09,C/09 prize shaping,1,Dragapult rule bot,2000,1146,1,853,0.5733,0.5515,0.5948
+C-ppo_prize_shaping-s1-67574157,C/09,C/09 prize shaping,1,held-out Abomasnow GBDT,2000,1232,0,768,0.616,0.5945,0.6371
+C-ppo_prize_shaping-s1-67574157,C/09,C/09 prize shaping,1,held-out Dragapult GBDT,2000,1413,2,585,0.707,0.6867,0.7265
+C-ppo_prize_shaping-s1-67574157,C/09,C/09 prize shaping,1,held-out Iono GBDT,2000,1677,0,323,0.8385,0.8217,0.854
+C-ppo_prize_shaping-s1-67574157,C/09,C/09 prize shaping,1,Iono rule bot,2000,1585,0,415,0.7925,0.7742,0.8097
+C-ppo_prize_shaping-s1-67574157,C/09,C/09 prize shaping,1,Lucario rule bot,2000,1242,0,758,0.621,0.5995,0.642
+C-ppo_prize_shaping-s2-67574157,C/09,C/09 prize shaping,2,Abomasnow rule bot,2000,1198,0,802,0.599,0.5774,0.6203
+C-ppo_prize_shaping-s2-67574157,C/09,C/09 prize shaping,2,GBDT teacher,2000,1472,1,527,0.7362,0.7165,0.7551
+C-ppo_prize_shaping-s2-67574157,C/09,C/09 prize shaping,2,B0 PPO,2000,1328,6,666,0.6655,0.6445,0.6858
+C-ppo_prize_shaping-s2-67574157,C/09,C/09 prize shaping,2,B0 Transformer,2000,1487,2,511,0.744,0.7244,0.7626
+C-ppo_prize_shaping-s2-67574157,C/09,C/09 prize shaping,2,Dragapult rule bot,2000,1318,0,682,0.659,0.6379,0.6795
+C-ppo_prize_shaping-s2-67574157,C/09,C/09 prize shaping,2,held-out Abomasnow GBDT,2000,1264,0,736,0.632,0.6106,0.6529
+C-ppo_prize_shaping-s2-67574157,C/09,C/09 prize shaping,2,held-out Dragapult GBDT,2000,1551,1,448,0.7758,0.757,0.7935
+C-ppo_prize_shaping-s2-67574157,C/09,C/09 prize shaping,2,held-out Iono GBDT,2000,1730,0,270,0.865,0.8493,0.8793
+C-ppo_prize_shaping-s2-67574157,C/09,C/09 prize shaping,2,Iono rule bot,2000,1639,0,361,0.8195,0.802,0.8357
+C-ppo_prize_shaping-s2-67574157,C/09,C/09 prize shaping,2,Lucario rule bot,2000,1376,1,623,0.6883,0.6676,0.7082
 C-sprint3_eval-s0-08b58908,C/06,C/06 · C/01 final,0,start Transformer,200,120,0,80,0.6,0.5308,0.6654
 C-sprint3_eval-s0-08b58908,C/06,C/06 · C/01 final,0,Abomasnow rule bot,200,112,0,88,0.56,0.4907,0.627
 C-sprint3_eval-s0-08b58908,C/06,C/06 · C/01 final,0,C/03 continue,200,97,1,102,0.4875,0.4191,0.5564

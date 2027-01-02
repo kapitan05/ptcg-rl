@@ -1,0 +1,175 @@
+{
+  "run_id": "C-ppo_dragapult_expert-s2-4b954ba0",
+  "config": {
+    "name": "ppo_dragapult_expert",
+    "owner": "C",
+    "question": "Does fine-tuning a Dragapult matchup expert on top of the 100-cycle champion beat the generalist champion in the Dragapult matchup, and does turn-1 deck routing preserve all other matchups?",
+    "hypothesis": "A Dragapult-focused specialist gains >= 2 pp against dragapult_rule and heldout_dragapult_gbdt over the generalist champion; paired with turn-1 deck detection in mega_lucario_expert, non-Dragapult matchups stay bit-identical.",
+    "profile": "full",
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "resources": {
+      "cpus": 16,
+      "mem": "48G",
+      "time": "23:00:00",
+      "gpus": 0
+    },
+    "stages": {
+      "data": null,
+      "gbdt": null,
+      "dagger": null,
+      "distill": null,
+      "ppo": {
+        "checkpoint": "runs/C-ppo_control_100-s{seed}-c84fc94d/ppo/cycle-099/models/model.pt",
+        "gbdt_model": "baselines/b0/gbdt/model.gbdt",
+        "cycles": 20,
+        "games": 5000,
+        "updates": 128,
+        "batch_size": 1024,
+        "workers": 16,
+        "device": "cpu",
+        "keep_rollouts": false,
+        "eval_cycles": [
+          9
+        ],
+        "canary": "baselines/b0/s{seed}/transformer/canary.npz",
+        "kl_early_stop": 2.0,
+        "league": null,
+        "opponents": [
+          "dragapult"
+        ],
+        "extra_opponents": {
+          "dragapult_gbdt": "baselines/b0/opponents/dragapult/model.gbdt"
+        },
+        "opponent_weights": {},
+        "prize_reward": 0.0
+      },
+      "eval": {
+        "protocol": "arena_v1",
+        "games_per_pair": 2000,
+        "workers": 16,
+        "include_rule_bots": true,
+        "extra": {
+          "b0_gbdt": "baselines/b0/gbdt/model.gbdt",
+          "b0_transformer": "baselines/b0/s{seed}/transformer/model.bin",
+          "b0_ppo": "baselines/b0/s{seed}/ppo/model.bin",
+          "heldout_dragapult_gbdt": "baselines/b0/opponents/dragapult/model.gbdt",
+          "heldout_iono_gbdt": "baselines/b0/opponents/iono/model.gbdt",
+          "heldout_abomasnow_gbdt": "baselines/b0/opponents/mega_abomasnow/model.gbdt"
+        },
+        "focus": [
+          "@own"
+        ]
+      }
+    },
+    "health": {
+      "kl_target": 0.004,
+      "kl_fail_multiple": 4.0,
+      "kl_low_multiple": 0.25,
+      "clip_fraction_warn": 0.3,
+      "ratio_p99_warn": 2.0,
+      "grad_spike_warn": 20.0,
+      "update_ratio_band": [
+        1e-05,
+        0.01
+      ],
+      "entropy_drop_warn": 0.3,
+      "ece_warn": 0.15,
+      "seat_win_band": [
+        0.02,
+        0.98
+      ],
+      "length_shift_warn": 0.3,
+      "canary_agreement_drop_warn": 0.1
+    }
+  },
+  "config_hash": "4b954ba0816339e227df67e4057ba50cae52401968ba7410aca67ceaee785506",
+  "seed": 2,
+  "created": "2026-12-31T09:23:32+0100",
+  "stages": {
+    "ppo": {
+      "status": "done",
+      "inputs_hash": "82330d77faa3bc836964ace82fb365a6c9a9266bd8906d0b00a734ffc25d1d04",
+      "finished": "2026-12-31T10:19:58+0100",
+      "children_max_rss_mb": 10320.6,
+      "outputs": {
+        "ppo_bin": "runs/C-ppo_dragapult_expert-s2-4b954ba0/ppo/cycle-019/models/model.bin",
+        "ppo_checkpoint": "runs/C-ppo_dragapult_expert-s2-4b954ba0/ppo/cycle-019/models/model.pt",
+        "ppo_c9_bin": "runs/C-ppo_dragapult_expert-s2-4b954ba0/ppo/cycle-009/models/model.bin"
+      }
+    },
+    "eval": {
+      "status": "done",
+      "inputs_hash": "b4769900d3aabd014890035c1205ed5aefcb478912a24124f9e0c6497015b090",
+      "finished": "2026-12-31T10:25:48+0100",
+      "children_max_rss_mb": 10320.6,
+      "outputs": {
+        "eval_summary": "runs/C-ppo_dragapult_expert-s2-4b954ba0/eval/summary.json"
+      }
+    }
+  },
+  "gates": {
+    "ppo_health": {
+      "passed": true,
+      "statuses": [
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass"
+      ]
+    }
+  },
+  "git": {
+    "sha": "651f45d3d268b13c6405cf963a05570451f09aae",
+    "branch": "main",
+    "dirty": false,
+    "code_sha256": "bbc0013321e5eca22d953223e24114ce6e4cca10e6d2f9f7f7a67e280706182a"
+  },
+  "uv_lock_sha256": "f14f09623b806369de11c344d46f1b5cb414620fb7c0e5751ca53c8aa8255017",
+  "arena_sha256": "5a183ab1f2b0a182c0b3ce5d276367fcb487eeb477ea0d63fa050626446d5c89",
+  "engine_manifest_sha256": "e32474d27ad6a097dc37d1475bbeda700715043fc9f3817f9b42c50b63d97b88",
+  "hardware": {
+    "host": "stud-1",
+    "platform": "Linux-6.8.0-151-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "cpus": 48,
+    "slurm_job": "2090025",
+    "slurm_array_task": "2",
+    "slurm_cpus": "16",
+    "gpus": null
+  },
+  "schema_id": "a28581507bcacc42b9f316e68a63bc75658e3a9ac2cc91b6755031340d701575",
+  "contract_id": "ce61f6c2fad9c6e4a4f50457ad97bd1f91b982db3aea7eea307bf632bb4da4a5",
+  "seeds": {
+    "ppo": {
+      "arena": 1677292638,
+      "sample": 291442536,
+      "update": 615402446
+    }
+  },
+  "outputs": {
+    "ppo_bin": "runs/C-ppo_dragapult_expert-s2-4b954ba0/ppo/cycle-019/models/model.bin",
+    "ppo_checkpoint": "runs/C-ppo_dragapult_expert-s2-4b954ba0/ppo/cycle-019/models/model.pt",
+    "ppo_c9_bin": "runs/C-ppo_dragapult_expert-s2-4b954ba0/ppo/cycle-009/models/model.bin",
+    "eval_summary": "runs/C-ppo_dragapult_expert-s2-4b954ba0/eval/summary.json"
+  }
+}

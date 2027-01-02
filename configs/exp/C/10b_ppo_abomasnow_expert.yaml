@@ -1,0 +1,18 @@
+# C/10b (Maksim #5 follow-up): Rule-only Abomasnow matchup expert + zero-shot GBDT transfer test.
+# Abomasnow is our hardest remaining matchup after C/07 + C/10 (61.5% rule / 64.6% held-out GBDT).
+# Fine-tunes from the C/07 100-cycle champion exclusively against `mega_abomasnow` (rule bot) for
+# 20 cycles, keeping `heldout_abomasnow_gbdt` STRICTLY HELD OUT. This directly tests whether a
+# matchup specialist trained only on a rule bot transfers zero-shot to a learned GBDT of the same
+# deck, and feeds into a 2-expert router (default=C/07, dragapult=C/10, mega_abomasnow=C/10b).
+extends: 07_ppo_control_100.yaml
+name: ppo_abomasnow_expert
+owner: C
+question: Does fine-tuning a Mega Abomasnow specialist exclusively against abomasnow_rule transfer zero-shot to strictly held-out heldout_abomasnow_gbdt, and does a 2-expert router (Dragapult + Abomasnow) push arena_v1 past 77%?
+hypothesis: 20 cycles of PPO against abomasnow_rule gains >= 3 pp on abomasnow_rule and transfers positively (>= 1 pp) to strictly held-out heldout_abomasnow_gbdt; combined with the C/10 Dragapult expert inside mega_lucario_expert, pooled arena_v1 exceeds the 76.52% single-expert router with zero regression on Lucario and Iono.
+stages:
+  ppo:
+    checkpoint: runs/C-ppo_control_100-s{seed}-c84fc94d/ppo/cycle-099/models/model.pt
+    cycles: 20
+    eval_cycles: [9]
+    opponents: [mega_abomasnow]
+    extra_opponents: {}

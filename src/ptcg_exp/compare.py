@@ -238,6 +238,11 @@ def main() -> None:
     v.add_argument("--candidate", required=True, help="Candidate label, {seed} substituted")
     v.add_argument("--reference", required=True, help="B0 reference JSON, {seed} substituted")
     v.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
+    v.add_argument(
+        "--opponents",
+        nargs="+",
+        help="Optional subset of arena_v1 verdict opponents (default: all 8)",
+    )
     v.add_argument("--out", type=Path, help="Write the full result as JSON")
     a = p.parse_args()
     if a.cmd == "reference":
@@ -258,7 +263,8 @@ def main() -> None:
                 "Run the evaluation on Eden with the same build/arena_cpp."
             )
         cand = outcomes(games, label)
-        opponents = tuple(o for o in OPPONENTS if o != ref["agent"])
+        base_opps = tuple(a.opponents) if a.opponents else OPPONENTS
+        opponents = tuple(o for o in base_opps if o != ref["agent"])
         res = compare(cand, load_reference(ref_path), label, opponents)
         res["seed"] = seed
         res["head_to_head"] = head_to_head(cand, ref["agent"])

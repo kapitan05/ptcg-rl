@@ -1,0 +1,16 @@
+# C/09 (Maksim #4): Light milestone-advance prize reward shaping.
+# Besides win/loss (+1/-1) at the end, pays +0.05 immediately on each prize card taken during
+# the game (observed from Global token col 12; max 6 x 0.05 = 0.30). On a win, terminal reward
+# is 1.0 - shaping_sum so total return G_0 == +1.0 always; on a loss, terminal is -1.0 so
+# G_0 = -1.0 + shaping_sum rewards partial progress; every G_t stays strictly in [-1, 1] for
+# the 51-bin value head. Paired against C/07 at cycle 15 (c14) and cycle 30 (final).
+extends: 07_ppo_control_100.yaml
+name: ppo_prize_shaping
+owner: C
+question: Does light milestone-advance prize reward shaping (+0.05 per prize) speed up PPO learning or improve critic quality and strength over terminal win/loss rewards?
+hypothesis: Denser prize-taking feedback reduces credit-assignment variance over ~60-decision games, improving critic explained variance and win rate vs. C/07 at cycles 15 and 30 without distorting the [-1, 1] value head.
+stages:
+  ppo:
+    cycles: 30
+    eval_cycles: [14]
+    prize_reward: 0.05
