@@ -22,6 +22,9 @@ from ptcg_exp.config import HealthThresholds
 from ptcg_exp.tracking import JSON
 
 Status = Literal["pass", "warn", "fail", "skip"]
+# The collector already checks every decision against 2e-5 + 2e-5 x |value| and stops on a violation.
+# This bound on the largest absolute error leaves room for that relative part (float32 rounding).
+BEHAVIOR_AUDIT_LIMIT = 1e-4
 ORDER = {"pass": 0, "skip": 0, "warn": 1, "fail": 2}
 
 
@@ -90,9 +93,9 @@ def rollout_checks(
     out.append(
         _check(
             "behavior_audit",
-            "pass" if worst is not None and worst <= 2e-5 else "fail",
+            "pass" if worst is not None and worst <= BEHAVIOR_AUDIT_LIMIT else "fail",
             errs,
-            "logp/value/entropy recomputation ≤ 2e-5 (r = 1 at update start)",
+            f"logp/value/entropy recomputation ≤ {BEHAVIOR_AUDIT_LIMIT:g} (r = 1 at update start)",
         )
     )
     temp = rollout.get("temperature")
