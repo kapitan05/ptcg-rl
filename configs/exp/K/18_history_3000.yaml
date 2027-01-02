@@ -1,0 +1,9 @@
+# K/18: game memory, cycles 2001-3000: continue seed 0 of K-history_2000-s0-57166d01 from its final model.pt (weights and optimizer
+# state). Nothing else differs from 17_history_2000.yaml.
+extends: 17_history_2000.yaml
+name: history_3000
+hypothesis: The gain over the previous 1,000 cycles is small; flat is a valid result.
+stages:
+  ppo:
+    checkpoint: runs/K-history_2000-s0-57166d01/ppo/cycle-999/models/model.pt
+    eval_cycles: [99, 199, 299, 399, 499, 599, 699, 799, 899]
