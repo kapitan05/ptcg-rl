@@ -6,10 +6,18 @@
 # continues from the last finished cycle, and does nothing once every config is complete.
 #   sbatch -A <account> -p <partition> -t <limit> [--dependency=afterany:<previous>] \
 #     reports/history/ppo_chunk.sh <seed> <config.yaml>...
+# For a CPU config add: -c 16 --mem=48G --gres=none (flags override the lines above).
 # Never run two jobs of the same seed at once: chain them with --dependency.
 set -euo pipefail
-export PYTHONPATH=src OMP_NUM_THREADS=32 CUBLAS_WORKSPACE_CONFIG=:4096:8
+export PYTHONPATH=src OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-32} CUBLAS_WORKSPACE_CONFIG=:4096:8
 export PTCG_WANDB=${PTCG_WANDB:-1} WANDB_MODE=${WANDB_MODE:-offline}
+# Binary rollouts (~9 GB, one cycle at a time) go to the node's own disk, in a folder of this job.
+base=${PTCG_SCRATCH:-${TMPDIR:-/tmp}}
+export PTCG_SCRATCH=$base/ptcg-$USER-${SLURM_JOB_ID:-$$}
+mkdir -p "$PTCG_SCRATCH"
+child=
+trap 'rm -rf "$PTCG_SCRATCH" || true' EXIT
+trap 'kill $child 2>/dev/null || true; sleep 5; exit 143' TERM  # Slurm time limit
 seed=$1
 shift
 for config in "$@"; do
@@ -34,6 +42,9 @@ print(tracking.run_id(config.load(Path(sys.argv[1])), int(sys.argv[2])))" "$conf
   else
     echo "[chunk] $run: starting"
   fi
-  .venv/bin/python -m ptcg_exp.run "$config" --seed "$seed"
+  # In the background: bash handles the time-limit signal only while it waits.
+  .venv/bin/python -m ptcg_exp.run "$config" --seed "$seed" ${PTCG_STAGES:+--stages "$PTCG_STAGES"} &
+  child=$!
+  wait "$child"
 done
 echo "[chunk] seed $seed: ALL CONFIGS COMPLETE"

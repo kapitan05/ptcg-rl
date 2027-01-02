@@ -596,6 +596,7 @@ class Pipeline:
             ("extra_opponents", {}),
             ("opponent_weights", {}),
             ("prize_reward", 0.0),
+            ("prune_cycles", False),
         ):
             if dump.get(k) == default:
                 del dump[k]
@@ -643,6 +644,8 @@ class Pipeline:
                 self.run.log("ppo_cycle", **cycle_metrics(cycle))
                 if not p.keep_rollouts:
                     self._drop_rollout(cycle / "rollout")
+                if p.prune_cycles and report["status"] != "fail":
+                    self._prune_cycle(cycle)
             status = json.loads((cycle / "health.json").read_text())["status"]
             statuses.append(status)
             if status == "fail":
@@ -663,6 +666,18 @@ class Pipeline:
             ppo_checkpoint=str(last / "models/model.pt"),
             **curve,
         )
+
+    def _prune_cycle(self, cycle: Path) -> None:
+        """Delete what a passed cycle no longer needs; models and every report stay.
+
+        The validation replays are seeded. behavior.bin equals the previous cycle's model.bin,
+        and initial-<k>.pt is rebuilt from the previous model.pt.
+        """
+        for name in ("replays", "determinism"):
+            shutil.rmtree(cycle / "validation" / name, ignore_errors=True)
+        (cycle / "rollout/behavior.bin").unlink(missing_ok=True)
+        number = cycle.name.split("-")[1]
+        (cycle.parent / f"initial-{number}.pt").unlink(missing_ok=True)
 
     def _ppo_cycle(self, i: int, checkpoint: str, base: Path, gbdt: str, log: Path) -> None:
         """Run exactly one PPO cycle (index i) with run_cycle.py, starting from `checkpoint`."""

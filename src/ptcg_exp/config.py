@@ -127,6 +127,9 @@ class PpoStage(Strict):
     opponent_weights: dict[str, float] = Field(default_factory=dict)  # alias -> sampling weight
     # Milestone-advance prize shaping (0 = off, terminal win/loss only; max 1/6).
     prize_reward: float = 0.0
+    # Long runs: after a cycle passes its health check, also delete its validation replays, the
+    # behavior.bin copy and the initial-*.pt copy (~60 MB -> ~17 MB per cycle). Models stay.
+    prune_cycles: bool = False
 
 
 class EvalStage(Strict):
@@ -204,6 +207,7 @@ _PPO_LATE_DEFAULTS: dict[str, object] = {
     "extra_opponents": {},
     "opponent_weights": {},
     "prize_reward": 0.0,
+    "prune_cycles": False,
 }
 
 
