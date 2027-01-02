@@ -21,7 +21,7 @@ from ptcg_exp import config as config_mod
 from ptcg_exp import slurm
 from ptcg_exp.config import League
 from ptcg_exp.cycle_metrics import cycle_metrics
-from ptcg_exp.evaluate import evaluate
+from ptcg_exp.evaluate import agent_for, evaluate
 from ptcg_exp.features_merge import merge
 from ptcg_exp.seeds import derive
 from ptcg_exp.subsets import make_subset
@@ -60,21 +60,56 @@ def league_roster(snapshots: dict[str, Path], league: League, win_rates: dict[st
     `snapshots` maps stable aliases (oldest first) to .bin files, so PFSP win rates from the
     previous cycle map back onto the same opponents.
     """
-    names = list(snapshots)
-    recent = names[len(names) - league.recent :] if league.recent else []
-    rest = names[: len(names) - len(recent)]
-    older: list[str] = []
-    if league.older and rest:
-        step = len(rest) / league.older
-        older = list(dict.fromkeys(rest[int(k * step)] for k in range(league.older)))
-    models = {n: str(snapshots[n]) for n in older + recent}
-    weights = {n: 1.0 for n in DEFAULT_OPPONENTS} | {n: league.snapshot_weight for n in models}
-    if league.pfsp:
+    return build_ppo_roster(
+        base_opponents=list(DEFAULT_OPPONENTS),
+        extra_models={},
+        extra_agents={},
+        weight_overrides={},
+        snapshots=snapshots,
+        league=league,
+        win_rates=win_rates,
+    )
+
+
+def build_ppo_roster(
+    base_opponents: list[str],
+    extra_models: dict[str, Path],
+    extra_agents: dict[str, str],
+    weight_overrides: dict[str, float],
+    snapshots: dict[str, Path],
+    league: League | None,
+    win_rates: dict[str, float],
+) -> JSON:
+    """Build a run_cycle opponent config combining base opponents, extra models and league."""
+    models: dict[str, str] = {n: str(p) for n, p in extra_models.items()}
+    agents: dict[str, str] = dict(extra_agents)
+    weights: dict[str, float] = {n: 1.0 for n in base_opponents}
+    for n in extra_models:
+        weights[n] = 1.0
+    if league is not None:
+        names = list(snapshots)
+        recent = names[len(names) - league.recent :] if league.recent else []
+        rest = names[: len(names) - len(recent)]
+        older: list[str] = []
+        if league.older and rest:
+            step = len(rest) / league.older
+            older = list(dict.fromkeys(rest[int(k * step)] for k in range(league.older)))
+        for n in older + recent:
+            models[n] = str(snapshots[n])
+            weights[n] = league.snapshot_weight
+    for alias, w in weight_overrides.items():
+        if alias not in weights:
+            raise ValueError(f"Unknown opponent in opponent_weights: {alias}")
+        weights[alias] = w
+    if league is not None and league.pfsp:
         weights = {
             n: w * max(league.pfsp_floor, 1.0 - win_rates.get(n, 0.5)) ** league.pfsp_power
             for n, w in weights.items()
         }
-    return dict(opponents=list(weights), weights=weights, models=models)
+    out: JSON = dict(opponents=list(weights), weights=weights, models=models)
+    if agents:
+        out["agents"] = agents
+    return out
 
 
 class GateError(RuntimeError):
@@ -95,6 +130,17 @@ def _sh(cmd: list[str], log: Path) -> None:
         proc = subprocess.run(cmd, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT)
     if proc.returncode:
         raise RuntimeError(f"Command failed ({proc.returncode}); see {log}")
+
+
+# PPO uses its own arena build (binary rollouts, --rollout-bin) when present, so build/arena_cpp
+# can stay unchanged for arena_v1 references bound to its sha256 (compare.py). Fresh clones that
+# only build build/arena_cpp fall back to it automatically.
+PPO_BINARY = ROOT / "build/ppo/arena_cpp"
+
+
+def _ppo_binary() -> Path:
+    """Return the PPO arena binary, preferring build/ppo/arena_cpp when built separately."""
+    return PPO_BINARY if PPO_BINARY.exists() else ROOT / "build/arena_cpp"
 
 
 def archive(directory: Path) -> Path:
@@ -545,9 +591,24 @@ class Pipeline:
         )
         gbdt = str(ROOT / p.gbdt_model) if p.gbdt_model else self.out["gbdt_model"]
         dump = p.model_dump()
-        if not p.hand_coefficient:  # field added later: leave earlier runs' stage hashes unchanged
-            del dump["hand_coefficient"]
-        inputs = _hash(dump, sha256(Path(ckpt)), sha256(Path(gbdt)), self.seed)
+        for k, default in (
+            ("opponents", None),
+            ("extra_opponents", {}),
+            ("opponent_weights", {}),
+            ("prize_reward", 0.0),
+            ("prune_cycles", False),
+            ("hand_coefficient", 0.0),
+        ):
+            if dump.get(k) == default:
+                del dump[k]
+        extra_hashes = {
+            alias: sha256(ROOT / raw.format(seed=self.seed))
+            for alias, raw in sorted(p.extra_opponents.items())
+        }
+        hash_parts: list[object] = [dump, sha256(Path(ckpt)), sha256(Path(gbdt)), self.seed]
+        if extra_hashes:
+            hash_parts.append(extra_hashes)
+        inputs = _hash(*hash_parts)
         if self.run.stage_done("ppo", inputs):
             return
         base = self.dir / "ppo"
@@ -584,6 +645,8 @@ class Pipeline:
                 self.run.log("ppo_cycle", **cycle_metrics(cycle))
                 if not p.keep_rollouts:
                     self._drop_rollout(cycle / "rollout")
+                if p.prune_cycles and report["status"] != "fail":
+                    self._prune_cycle(cycle)
             status = json.loads((cycle / "health.json").read_text())["status"]
             statuses.append(status)
             if status == "fail":
@@ -605,6 +668,18 @@ class Pipeline:
             **curve,
         )
 
+    def _prune_cycle(self, cycle: Path) -> None:
+        """Delete what a passed cycle no longer needs; models and every report stay.
+
+        The validation replays are seeded. behavior.bin equals the previous cycle's model.bin,
+        and initial-<k>.pt is rebuilt from the previous model.pt.
+        """
+        for name in ("replays", "determinism"):
+            shutil.rmtree(cycle / "validation" / name, ignore_errors=True)
+        (cycle / "rollout/behavior.bin").unlink(missing_ok=True)
+        number = cycle.name.split("-")[1]
+        (cycle.parent / f"initial-{number}.pt").unlink(missing_ok=True)
+
     def _ppo_cycle(self, i: int, checkpoint: str, base: Path, gbdt: str, log: Path) -> None:
         """Run exactly one PPO cycle (index i) with run_cycle.py, starting from `checkpoint`."""
         p = self.cfg.stages.ppo
@@ -622,6 +697,8 @@ class Pipeline:
                 1,
                 "--gbdt-model",
                 gbdt,
+                "--binary",
+                _ppo_binary(),
                 "--games",
                 p.games,
                 "--updates",
@@ -634,8 +711,12 @@ class Pipeline:
                 p.workers,
                 "--audit-threads",
                 min(8, p.workers),
+                *self._scratch_args(),
+                *(["--keep-rollout-bin"] if p.keep_rollouts else []),
                 "--device",
                 p.device,
+                "--cpu-threads",
+                p.workers,
                 "--seed",
                 self.seed_of("ppo", "arena"),
                 "--sample-seed",
@@ -647,49 +728,82 @@ class Pipeline:
                 "--kl-early-stop",
                 p.kl_early_stop,
                 *(["--hand-coefficient", p.hand_coefficient] if p.hand_coefficient else []),
-                *self._league_args(i, base),
+                *(["--prize-reward", p.prize_reward] if p.prize_reward > 0 else []),
+                *self._roster_args(i, base),
             ),
             log,
         )
 
-    def _league_args(self, i: int, base: Path) -> list[str | int | float]:
-        """Snapshot-league (+PFSP) roster for cycle i, written as a run_cycle opponent config."""
+    def _scratch_args(self) -> list[str]:
+        """Node-local dir for binary rollout chunks (~9 GB/cycle): $PTCG_SCRATCH or $TMPDIR."""
+        root = os.environ.get("PTCG_SCRATCH") or os.environ.get("TMPDIR")
+        return ["--scratch-dir", str(Path(root) / f"ptcg-ppo-{self.dir.name}")] if root else []
+
+    def _roster_args(self, i: int, base: Path) -> list[str | int | float]:
+        """Opponent roster (custom pool, other-deck models, snapshot league, PFSP) for cycle i."""
         p = self.cfg.stages.ppo
         assert p is not None
-        if p.league is None:
+        if (
+            p.league is None
+            and p.opponents is None
+            and not p.extra_opponents
+            and not p.opponent_weights
+        ):
             return []
-        start = Path(
-            str(ROOT / p.checkpoint.format(seed=self.seed))
-            if p.checkpoint
-            else self.out["transformer_checkpoint"]
-        ).with_suffix(".bin")
-        snapshots: dict[str, Path] = {}
-        for k, s in enumerate(p.league.seed_pool):
-            snapshots[f"snap_pool{k}"] = ROOT / s.format(seed=self.seed)
-        snapshots["snap_start"] = start
-        for k in range(i):
-            snapshots[f"snap_c{k:03d}"] = base / f"cycle-{k:03d}/models/model.bin"
+        extra_models: dict[str, Path] = {}
+        extra_agents: dict[str, str] = {}
+        for alias, raw in p.extra_opponents.items():
+            resolved = ROOT / raw.format(seed=self.seed)
+            extra_models[alias] = resolved
+            extra_agents[alias] = agent_for(str(resolved))
         unique: dict[str, Path] = {}
-        for alias, path in snapshots.items():  # the start .bin may also be in seed_pool
-            if path.exists() and path.resolve() not in {q.resolve() for q in unique.values()}:
-                unique[alias] = path
-        roster = league_roster(
-            unique,
-            p.league,
-            _previous_win_rates(base / f"cycle-{i - 1:03d}/health.json") if i else {},
+        if p.league is not None:
+            start = Path(
+                str(ROOT / p.checkpoint.format(seed=self.seed))
+                if p.checkpoint
+                else self.out["transformer_checkpoint"]
+            ).with_suffix(".bin")
+            snapshots: dict[str, Path] = {}
+            for k, s in enumerate(p.league.seed_pool):
+                snapshots[f"snap_pool{k}"] = ROOT / s.format(seed=self.seed)
+            snapshots["snap_start"] = start
+            for k in range(i):
+                snapshots[f"snap_c{k:03d}"] = base / f"cycle-{k:03d}/models/model.bin"
+            for alias, path in snapshots.items():  # the start .bin may also be in seed_pool
+                if path.exists() and path.resolve() not in {q.resolve() for q in unique.values()}:
+                    unique[alias] = path
+        base_opponents = list(p.opponents) if p.opponents is not None else list(DEFAULT_OPPONENTS)
+        roster = build_ppo_roster(
+            base_opponents=base_opponents,
+            extra_models=extra_models,
+            extra_agents=extra_agents,
+            weight_overrides=p.opponent_weights,
+            snapshots=unique,
+            league=p.league,
+            win_rates=_previous_win_rates(base / f"cycle-{i - 1:03d}/health.json") if i else {},
         )
         path = self.dir / "ppo_rosters" / f"cycle-{i:03d}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(roster, indent=2) + "\n")
-        self.run.log("ppo_roster", cycle=i, weights=roster["weights"])
+        self.run.log(
+            "ppo_roster",
+            cycle=i,
+            weights=roster["weights"],
+            agents=roster.get("agents", {}),
+        )
         return ["--opponents", *roster["opponents"], "--opponent-config", str(path)]
 
     @staticmethod
     def _drop_rollout(rollout: Path) -> None:
-        """Archive raw replays; delete regenerable arrays (sha256 kept in rollout/manifest.json)."""
+        """Delete regenerable rollout data (seeded; sha256 kept in rollout/manifest.json).
+
+        Binary chunks are already deleted by run_cycle.py; JSON replays (old/parity runs) are
+        archived as before.
+        """
         if (rollout / "replays").is_dir():
             archive(rollout / "replays")
-        for name in ("rollout.npz", "decisions.json"):
+        shutil.rmtree(rollout / "bin", ignore_errors=True)
+        for name in ("rollout.npz", "decisions.json", "index.npz"):
             (rollout / name).unlink(missing_ok=True)
 
     def eval(self) -> None:

@@ -110,9 +110,9 @@ class PpoStage(Strict):
     batch_size: int = 1024
     workers: int = 16
     device: Literal["cpu", "cuda"] = "cuda"
-    # Raw rollouts are ~43 GB per 5,000-game cycle (Eden quota: 200 GB). False: after a cycle's
-    # health check, archive replays as .tar.zst and drop rollout.npz/decisions.json (their sha256
-    # stays in rollout/manifest.json; collection is seeded, so they are regenerable).
+    # Binary rollouts are ~9 GB per 5,000-game cycle, written to node-local $PTCG_SCRATCH or
+    # $TMPDIR. False: delete them after training and drop index.npz after the health check
+    # (sha256 stays in rollout/manifest.json; collection is seeded, so they are regenerable).
     keep_rollouts: bool = False
     eval_cycles: list[int] = Field(default_factory=list)  # extra cycles to rate (learning curve)
     canary: str | None = None  # canary.npz when no distill stage ran ("{seed}" substituted)
@@ -122,6 +122,16 @@ class PpoStage(Strict):
     league: League | None = None
     # Weight of the auxiliary opponent-hand loss (0 = off, the repo default); see ppo/hand.py.
     hand_coefficient: float = 0.0
+    # Optional opponent-pool customization (other-deck learned opponents, matchup experts).
+    # All omitted from config_hash at default so earlier run IDs remain unchanged.
+    opponents: list[str] | None = None  # None = DEFAULT_OPPONENTS
+    extra_opponents: dict[str, str] = Field(default_factory=dict)  # alias -> model path ("{seed}")
+    opponent_weights: dict[str, float] = Field(default_factory=dict)  # alias -> sampling weight
+    # Milestone-advance prize shaping (0 = off, terminal win/loss only; max 1/6).
+    prize_reward: float = 0.0
+    # Long runs: after a cycle passes its health check, also delete its validation replays, the
+    # behavior.bin copy and the initial-*.pt copy (~60 MB -> ~17 MB per cycle). Models stay.
+    prune_cycles: bool = False
 
 
 class EvalStage(Strict):
@@ -196,6 +206,11 @@ _PPO_LATE_DEFAULTS: dict[str, object] = {
     "kl_early_stop": 0.0,
     "league": None,
     "hand_coefficient": 0.0,
+    "opponents": None,
+    "extra_opponents": {},
+    "opponent_weights": {},
+    "prize_reward": 0.0,
+    "prune_cycles": False,
 }
 
 

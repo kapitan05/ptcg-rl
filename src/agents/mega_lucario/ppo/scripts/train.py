@@ -53,7 +53,13 @@ def add_training_args(p: argparse.ArgumentParser) -> None:
         default=1e-3,
         help="Learning rate of the auxiliary hand head (a fresh head, unlike the pretrained policy)",
     )
+    p.add_argument(
+        "--reaudit",
+        action="store_true",
+        help="Recompute the behavior audit on all decisions instead of reusing the rollout's",
+    )
     p.add_argument("--device", choices=["cuda", "cpu"], default="cuda")
+    p.add_argument("--cpu-threads", type=int, default=1, help="Torch threads when --device cpu")
     p.add_argument("--kl-target", type=float, default=DEFAULTS["kl_target"])
     p.add_argument(
         "--kl-early-stop",
@@ -82,7 +88,9 @@ def training_config(a: argparse.Namespace, seed: int) -> dict[str, Any]:
             "holdout_decisions",
             "micro_batch_size",
             "device",
+            "cpu_threads",
             "audit_threads",
+            "reaudit",
             "kl_target",
             "kl_early_stop",
         )

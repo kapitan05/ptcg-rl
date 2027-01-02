@@ -1,0 +1,20 @@
+{
+  "contract_id": "ce61f6c2fad9c6e4a4f50457ad97bd1f91b982db3aea7eea307bf632bb4da4a5",
+  "model_id": "ec179a0781960e27fbf17f1963b4398d99765e78771dd168754cc0eec6a743fc",
+  "bin_sha256": "a7535903130a1d0becd90d4f6033237f47efc275a8c3ab598cdf556c89b049bb",
+  "atol": 2e-05,
+  "rtol": 2e-05,
+  "games": 6,
+  "decisions": 475,
+  "queries": 503,
+  "rows": 13563,
+  "max_abs_error": 5.2643892924919555e-06,
+  "feature_max_abs_error": 4.76837158203125e-07,
+  "value_max_abs_error": 1.3729515143563742e-06,
+  "float32_max_abs_error": 6.486066070454655e-06,
+  "action_mismatches": 0,
+  "agent_errors": 0,
+  "engine_errors": 0,
+  "probe_queries": 0,
+  "probe_rows": 0
+}

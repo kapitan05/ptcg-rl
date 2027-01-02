@@ -9,6 +9,8 @@ ROOT = Path(__file__).resolve().parents[5]
 sys.path.insert(0, str(ROOT / "src"))
 import argparse
 import json
+import shutil
+import time
 
 from agents.mega_lucario.ppo.scripts.collect import (
     CONTRACT_ID,
@@ -52,6 +54,23 @@ def main() -> None:
     p.add_argument("--sample-seed", type=int, default=202650000)
     p.add_argument("--update-seed", type=int, default=204)
     p.add_argument("--temperature", type=float, default=DEFAULTS["temperature"])
+    p.add_argument("--audit-decisions", type=int, default=2048, help="0 = all decisions")
+    p.add_argument(
+        "--scratch-dir",
+        type=Path,
+        help="Node-local directory for binary rollout chunks (default: <cycle>/rollout/bin)",
+    )
+    p.add_argument(
+        "--keep-rollout-bin",
+        action="store_true",
+        help="Keep binary chunks after training (default: delete; collection is seeded)",
+    )
+    p.add_argument(
+        "--prize-reward",
+        type=float,
+        default=0.0,
+        help="Milestone-advance reward per prize card taken (0=off, max 1/6)",
+    )
     add_training_args(p)
     a = p.parse_args()
     if a.cycles < 1:
@@ -79,6 +98,9 @@ def main() -> None:
         output = a.output_dir / f"cycle-{cycle:03d}"
         cycle_number = cycle - a.start_cycle + 1
         print(f"PPO cycle {cycle_number}/{a.cycles}: rollout collection start", flush=True)
+        timings: dict[str, float] = {}
+        started = stage = time.monotonic()
+        scratch = a.scratch_dir / f"cycle-{cycle:03d}" if a.scratch_dir else None
         collection = collect(
             current,
             output / "rollout",
@@ -97,8 +119,14 @@ def main() -> None:
             opponent_weights=roster.get("weights"),
             opponent_models=roster.get("models"),
             hand_labels=a.hand_coefficient > 0,
+            opponent_agents=roster.get("agents"),
+            scratch=scratch,
+            audit_decisions=a.audit_decisions,
+            prize_reward=a.prize_reward,
         )
+        timings["collect"] = time.monotonic() - stage
         print(f"PPO cycle {cycle_number}/{a.cycles}: training start", flush=True)
+        stage = time.monotonic()
         model, payload = load_checkpoint(current, CONTRACT_ID, DECK_COUNTS, NAMES)
         training = train(
             model,
@@ -108,10 +136,16 @@ def main() -> None:
             output / "models",
             training_config(a, a.update_seed + cycle),
         )
+        timings["train"] = time.monotonic() - stage
+        if not a.keep_rollout_bin:
+            shutil.rmtree(scratch if scratch else output / "rollout/bin", ignore_errors=True)
         current = output / "models/model.pt"
         print(f"PPO cycle {cycle_number}/{a.cycles}: export start", flush=True)
+        stage = time.monotonic()
         export(current, output / "models/model.bin")
+        timings["export"] = time.monotonic() - stage
         print(f"PPO cycle {cycle_number}/{a.cycles}: validation start", flush=True)
+        stage = time.monotonic()
         validation = validate(
             current,
             output / "models/model.bin",
@@ -121,8 +155,18 @@ def main() -> None:
             workers=a.validation_workers,
             threads=a.validation_threads,
         )
+        timings["validate"] = time.monotonic() - stage
+        timings["total"] = time.monotonic() - started
+        timings.update({f"collect_{k}": v for k, v in collection["timings"].items()})
+        timings.update({f"train_{k}": v for k, v in training["timings"].items()})
+        print(
+            f"PPO cycle {cycle} timings (s): "
+            + ", ".join(f"{k}={v:.1f}" for k, v in timings.items()),
+            flush=True,
+        )
         report = dict(
             cycle=cycle,
+            timings=timings,
             games=collection["collection"]["total_games"],
             episodes=len(collection["episodes"]),
             decisions=collection["decisions"],

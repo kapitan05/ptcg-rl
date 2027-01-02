@@ -1,0 +1,411 @@
+{
+ "seeds": [
+  {
+   "candidate": "expert_router",
+   "pooled": {
+    "diff": 0.016625,
+    "ci95": [
+     0.013581890526100801,
+     0.0196681094738992
+    ],
+    "se": 0.0015526068744383674,
+    "candidate": 0.76740625,
+    "baseline": 0.75078125,
+    "verdict": "better"
+   },
+   "regressions": [],
+   "opponents": {
+    "lucario_rule": {
+     "games": 2000,
+     "candidate": 0.718,
+     "baseline": 0.718,
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "se": 0.0,
+     "sd_diff": 0.0,
+     "unpaired_se": 0.014229406171727618
+    },
+    "dragapult_rule": {
+     "games": 2000,
+     "candidate": 0.7705,
+     "baseline": 0.7055,
+     "diff": 0.065,
+     "ci95": [
+      0.0471511930383295,
+      0.0828488069616705
+     ],
+     "se": 0.009106534164117604,
+     "sd_diff": 0.4072565886078238,
+     "unpaired_se": 0.013867218538697657
+    },
+    "iono_rule": {
+     "games": 2000,
+     "candidate": 0.8395,
+     "baseline": 0.8395,
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "se": 0.0,
+     "sd_diff": 0.0,
+     "unpaired_se": 0.011607745259093171
+    },
+    "abomasnow_rule": {
+     "games": 2000,
+     "candidate": 0.63975,
+     "baseline": 0.63975,
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "se": 0.0,
+     "sd_diff": 0.0,
+     "unpaired_se": 0.015181236362694575
+    },
+    "b0_gbdt": {
+     "games": 2000,
+     "candidate": 0.767,
+     "baseline": 0.767,
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "se": 0.0,
+     "sd_diff": 0.0,
+     "unpaired_se": 0.013368283360252356
+    },
+    "heldout_dragapult_gbdt": {
+     "games": 2000,
+     "candidate": 0.86625,
+     "baseline": 0.79825,
+     "diff": 0.068,
+     "ci95": [
+      0.0514442436798053,
+      0.08455575632019471
+     ],
+     "se": 0.008446814449078929,
+     "sd_diff": 0.37775302602935845,
+     "unpaired_se": 0.011766645125098318
+    },
+    "heldout_iono_gbdt": {
+     "games": 2000,
+     "candidate": 0.8825,
+     "baseline": 0.8825,
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "se": 0.0,
+     "sd_diff": 0.0,
+     "unpaired_se": 0.010183012815468713
+    },
+    "heldout_abomasnow_gbdt": {
+     "games": 2000,
+     "candidate": 0.65575,
+     "baseline": 0.65575,
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "se": 0.0,
+     "sd_diff": 0.0,
+     "unpaired_se": 0.01502471089572109
+    }
+   },
+   "seed": 0,
+   "head_to_head": {
+    "opponent": "champion_c100",
+    "games": 2000,
+    "win_rate": 0.5,
+    "ci95": [
+     0.4781075492434439,
+     0.5218924507565561
+    ]
+   }
+  },
+  {
+   "candidate": "expert_router",
+   "pooled": {
+    "diff": 0.0083125,
+    "ci95": [
+     0.005459714812222747,
+     0.011165285187777254
+    ],
+    "se": 0.0014555026468251295,
+    "candidate": 0.75328125,
+    "baseline": 0.74496875,
+    "verdict": "better"
+   },
+   "regressions": [],
+   "opponents": {
+    "lucario_rule": {
+     "games": 2000,
+     "candidate": 0.734,
+     "baseline": 0.734,
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "se": 0.0,
+     "sd_diff": 0.0,
+     "unpaired_se": 0.013972973913952606
+    },
+    "dragapult_rule": {
+     "games": 2000,
+     "candidate": 0.7295,
+     "baseline": 0.69425,
+     "diff": 0.03525,
+     "ci95": [
+      0.01822178911532493,
+      0.05227821088467506
+     ],
+     "se": 0.00868786269626279,
+     "sd_diff": 0.38853303136056416,
+     "unpaired_se": 0.0143107771888881
+    },
+    "iono_rule": {
+     "games": 2000,
+     "candidate": 0.872,
+     "baseline": 0.872,
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "se": 0.0,
+     "sd_diff": 0.0,
+     "unpaired_se": 0.010564847372300274
+    },
+    "abomasnow_rule": {
+     "games": 2000,
+     "candidate": 0.57125,
+     "baseline": 0.57125,
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "se": 0.0,
+     "sd_diff": 0.0,
+     "unpaired_se": 0.015650029952048016
+    },
+    "b0_gbdt": {
+     "games": 2000,
+     "candidate": 0.76575,
+     "baseline": 0.76575,
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "se": 0.0,
+     "sd_diff": 0.0,
+     "unpaired_se": 0.013393167567830993
+    },
+    "heldout_dragapult_gbdt": {
+     "games": 2000,
+     "candidate": 0.8625,
+     "baseline": 0.83125,
+     "diff": 0.03125,
+     "ci95": [
+      0.016054718922194407,
+      0.04644528107780559
+     ],
+     "se": 0.007752694427451834,
+     "sd_diff": 0.3467110349713223,
+     "unpaired_se": 0.011376888579484285
+    },
+    "heldout_iono_gbdt": {
+     "games": 2000,
+     "candidate": 0.8835,
+     "baseline": 0.8835,
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "se": 0.0,
+     "sd_diff": 0.0,
+     "unpaired_se": 0.010145331438647041
+    },
+    "heldout_abomasnow_gbdt": {
+     "games": 2000,
+     "candidate": 0.60775,
+     "baseline": 0.60775,
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "se": 0.0,
+     "sd_diff": 0.0,
+     "unpaired_se": 0.015439881395269849
+    }
+   },
+   "seed": 1,
+   "head_to_head": {
+    "opponent": "champion_c100",
+    "games": 2000,
+    "win_rate": 0.5,
+    "ci95": [
+     0.4781075492434439,
+     0.5218924507565561
+    ]
+   }
+  },
+  {
+   "candidate": "expert_router",
+   "pooled": {
+    "diff": 0.010875,
+    "ci95": [
+     0.00788156125308772,
+     0.013868438746912279
+    ],
+    "se": 0.0015272646667919792,
+    "candidate": 0.775,
+    "baseline": 0.7641249999999999,
+    "verdict": "better"
+   },
+   "regressions": [],
+   "opponents": {
+    "lucario_rule": {
+     "games": 2000,
+     "candidate": 0.7505,
+     "baseline": 0.7505,
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "se": 0.0,
+     "sd_diff": 0.0,
+     "unpaired_se": 0.01368392304859977
+    },
+    "dragapult_rule": {
+     "games": 2000,
+     "candidate": 0.7505,
+     "baseline": 0.702,
+     "diff": 0.0485,
+     "ci95": [
+      0.03065804478531175,
+      0.06634195521468825
+     ],
+     "se": 0.009103038374840946,
+     "sd_diff": 0.40710025215867135,
+     "unpaired_se": 0.01407916457038556
+    },
+    "iono_rule": {
+     "games": 2000,
+     "candidate": 0.865,
+     "baseline": 0.865,
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "se": 0.0,
+     "sd_diff": 0.0,
+     "unpaired_se": 0.010806248192596726
+    },
+    "abomasnow_rule": {
+     "games": 2000,
+     "candidate": 0.634,
+     "baseline": 0.634,
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "se": 0.0,
+     "sd_diff": 0.0,
+     "unpaired_se": 0.01523299051401267
+    },
+    "b0_gbdt": {
+     "games": 2000,
+     "candidate": 0.786,
+     "baseline": 0.786,
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "se": 0.0,
+     "sd_diff": 0.0,
+     "unpaired_se": 0.012969348480166612
+    },
+    "heldout_dragapult_gbdt": {
+     "games": 2000,
+     "candidate": 0.85625,
+     "baseline": 0.81775,
+     "diff": 0.0385,
+     "ci95": [
+      0.022526651317457975,
+      0.05447334868254203
+     ],
+     "se": 0.008149667695174502,
+     "sd_diff": 0.36446421920888444,
+     "unpaired_se": 0.011664494738307357
+    },
+    "heldout_iono_gbdt": {
+     "games": 2000,
+     "candidate": 0.8845,
+     "baseline": 0.8845,
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "se": 0.0,
+     "sd_diff": 0.0,
+     "unpaired_se": 0.010107410647638693
+    },
+    "heldout_abomasnow_gbdt": {
+     "games": 2000,
+     "candidate": 0.67325,
+     "baseline": 0.67325,
+     "diff": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "se": 0.0,
+     "sd_diff": 0.0,
+     "unpaired_se": 0.014831872353145438
+    }
+   },
+   "seed": 2,
+   "head_to_head": {
+    "opponent": "champion_c100",
+    "games": 2000,
+    "win_rate": 0.5,
+    "ci95": [
+     0.4781075492434439,
+     0.5218924507565561
+    ]
+   }
+  }
+ ],
+ "overall": {
+  "seeds": 3,
+  "diff": 0.011937499999999998,
+  "ci95": [
+   0.0013619509875200976,
+   0.0225130490124799
+  ],
+  "ci95_deals": [
+   0.010226114137630877,
+   0.01364888586236912
+  ],
+  "seed_sd": 0.004256887800964456,
+  "verdict": "better"
+ }
+}

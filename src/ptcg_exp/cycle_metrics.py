@@ -40,13 +40,27 @@ def cycle_metrics(cycle: Path) -> dict[str, float]:
         if (x := _number(t.get("parameter_delta_l2"))) is not None:
             out["train/parameter_delta_l2"] = x
         out["train/early_stopped"] = float(bool(t.get("early_stopped")))
+        for k, v in (t.get("reward_shaping") or {}).items():
+            if (x := _number(v)) is not None:
+                out[f"shaping/{k}"] = x
+        for k, v in (t.get("timings") or {}).items():
+            if (x := _number(v)) is not None:
+                out[f"timing/{k}"] = x
     health = cycle / "health.json"
     if health.exists():
         h = json.loads(health.read_text())
         out["health/status"] = float(STATUS_CODE.get(h.get("status", ""), -1))
         for check in h.get("checks", []):
-            if (x := _number(check.get("value"))) is not None:
+            val = check.get("value")
+            if (x := _number(val)) is not None:
                 out[f"health/{check['check']}"] = x
+            if check.get("check") == "win_rate_per_opponent_seat" and isinstance(val, dict):
+                by_opp: dict[str, list[float]] = {}
+                for label, rate in val.items():
+                    if isinstance(rate, int | float) and "/" in str(label):
+                        by_opp.setdefault(str(label).rsplit("/", 1)[0], []).append(float(rate))
+                for opp, rates in by_opp.items():
+                    out[f"opp_winrate/{opp}"] = sum(rates) / len(rates)
     canary = cycle / "canary.json"
     if canary.exists():
         for k, v in json.loads(canary.read_text()).items():

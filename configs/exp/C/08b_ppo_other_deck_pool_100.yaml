@@ -1,0 +1,14 @@
+# C/08b (Maksim #3, 100-cycle promotion): Other-deck learned opponents at full scale.
+# Promotes the statistically positive C/08 recipe (+1.08 pp [+0.02, +2.14] at 30c, with +3.06 pp
+# cross-agent transfer onto dragapult_rule) to +100 cycles (500,000 games/seed), directly paired
+# against C/07 at cycles 30 (c29), 60 (c59), 80 (c79), and 100 (final).
+# Mega Abomasnow GBDT remains STRICTLY HELD OUT for clean zero-shot generalization testing.
+extends: 08_ppo_other_deck_pool.yaml
+name: ppo_other_deck_pool_100
+owner: C
+question: Does the C/08 other-deck opponent pool advantage (+1.08 pp at 30c) compound over 100 PPO cycles and produce statistically detectable zero-shot gains on strictly held-out Mega Abomasnow GBDT?
+hypothesis: Over 100 cycles (500k games/seed), training against Dragapult GBDT and Iono GBDT alongside the default 6-agent pool beats plain 100-cycle PPO (C/07) by >= 1.5 pp pooled on arena_v1 while improving or preserving shared rule bots and strictly held-out Mega Abomasnow GBDT.
+stages:
+  ppo:
+    cycles: 100
+    eval_cycles: [29, 59, 79]

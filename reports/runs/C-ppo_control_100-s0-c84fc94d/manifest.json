@@ -1,0 +1,256 @@
+{
+  "run_id": "C-ppo_control_100-s0-c84fc94d",
+  "config": {
+    "name": "ppo_control_100",
+    "owner": "C",
+    "question": "Does continuing plain PPO to +100 cycles keep improving under arena_v1?",
+    "hypothesis": "Plain PPO continues to gain steadily over B0 (18 cycles) across all 8 arena_v1 opponents through +100 cycles with diminishing returns after cycle 60.",
+    "profile": "full",
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "resources": {
+      "cpus": 16,
+      "mem": "48G",
+      "time": "23:00:00",
+      "gpus": 0
+    },
+    "stages": {
+      "data": null,
+      "gbdt": null,
+      "dagger": null,
+      "distill": null,
+      "ppo": {
+        "checkpoint": "baselines/b0/s{seed}/ppo/model.pt",
+        "gbdt_model": "baselines/b0/gbdt/model.gbdt",
+        "cycles": 100,
+        "games": 5000,
+        "updates": 128,
+        "batch_size": 1024,
+        "workers": 16,
+        "device": "cpu",
+        "keep_rollouts": false,
+        "eval_cycles": [
+          14,
+          29,
+          59,
+          79
+        ],
+        "canary": "baselines/b0/s{seed}/transformer/canary.npz",
+        "kl_early_stop": 2.0,
+        "league": null
+      },
+      "eval": {
+        "protocol": "arena_v1",
+        "games_per_pair": 2000,
+        "workers": 16,
+        "include_rule_bots": true,
+        "extra": {
+          "b0_gbdt": "baselines/b0/gbdt/model.gbdt",
+          "b0_transformer": "baselines/b0/s{seed}/transformer/model.bin",
+          "b0_ppo": "baselines/b0/s{seed}/ppo/model.bin",
+          "heldout_dragapult_gbdt": "baselines/b0/opponents/dragapult/model.gbdt",
+          "heldout_iono_gbdt": "baselines/b0/opponents/iono/model.gbdt",
+          "heldout_abomasnow_gbdt": "baselines/b0/opponents/mega_abomasnow/model.gbdt"
+        },
+        "focus": [
+          "@own"
+        ]
+      }
+    },
+    "health": {
+      "kl_target": 0.004,
+      "kl_fail_multiple": 4.0,
+      "kl_low_multiple": 0.25,
+      "clip_fraction_warn": 0.3,
+      "ratio_p99_warn": 2.0,
+      "grad_spike_warn": 20.0,
+      "update_ratio_band": [
+        1e-05,
+        0.01
+      ],
+      "entropy_drop_warn": 0.3,
+      "ece_warn": 0.15,
+      "seat_win_band": [
+        0.02,
+        0.98
+      ],
+      "length_shift_warn": 0.3,
+      "canary_agreement_drop_warn": 0.1
+    }
+  },
+  "config_hash": "c84fc94dfcaeaa1e20835646826f10003a4447450a15777d3d4cfdef75ac9f0e",
+  "seed": 0,
+  "created": "2026-12-30T21:41:52+0100",
+  "stages": {
+    "ppo": {
+      "status": "done",
+      "inputs_hash": "902240a4195fba4697dc07f18cfacfaa63dbda15b70ffac41c4c396dc7558ed5",
+      "finished": "2026-12-31T01:19:44+0100",
+      "children_max_rss_mb": 11177.2,
+      "outputs": {
+        "ppo_bin": "runs/C-ppo_control_100-s0-c84fc94d/ppo/cycle-099/models/model.bin",
+        "ppo_checkpoint": "runs/C-ppo_control_100-s0-c84fc94d/ppo/cycle-099/models/model.pt",
+        "ppo_c14_bin": "runs/C-ppo_control_100-s0-c84fc94d/ppo/cycle-014/models/model.bin",
+        "ppo_c29_bin": "runs/C-ppo_control_100-s0-c84fc94d/ppo/cycle-029/models/model.bin",
+        "ppo_c59_bin": "runs/C-ppo_control_100-s0-c84fc94d/ppo/cycle-059/models/model.bin",
+        "ppo_c79_bin": "runs/C-ppo_control_100-s0-c84fc94d/ppo/cycle-079/models/model.bin"
+      }
+    },
+    "eval": {
+      "status": "done",
+      "inputs_hash": "b50517a731d771dd93e954f8aa87d11f75b561a362c355555fc3bddd50fe9cd2",
+      "finished": "2026-12-31T01:34:52+0100",
+      "children_max_rss_mb": 11177.2,
+      "outputs": {
+        "eval_summary": "runs/C-ppo_control_100-s0-c84fc94d/eval/summary.json"
+      }
+    }
+  },
+  "gates": {
+    "ppo_health": {
+      "passed": true,
+      "statuses": [
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass"
+      ]
+    }
+  },
+  "git": {
+    "sha": "6ac291aad9c68d517ff6f17b03b7a3912137e759",
+    "branch": "main",
+    "dirty": false,
+    "code_sha256": "9acc95cd62f94ff9c9c69927764bd801814c3647bdceaa06feb92a016b33fdb2"
+  },
+  "uv_lock_sha256": "f14f09623b806369de11c344d46f1b5cb414620fb7c0e5751ca53c8aa8255017",
+  "arena_sha256": "5a183ab1f2b0a182c0b3ce5d276367fcb487eeb477ea0d63fa050626446d5c89",
+  "engine_manifest_sha256": "e32474d27ad6a097dc37d1475bbeda700715043fc9f3817f9b42c50b63d97b88",
+  "hardware": {
+    "host": "stud-1",
+    "platform": "Linux-6.8.0-151-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "cpus": 48,
+    "slurm_job": "2090020",
+    "slurm_array_task": "0",
+    "slurm_cpus": "16",
+    "gpus": null
+  },
+  "schema_id": "a28581507bcacc42b9f316e68a63bc75658e3a9ac2cc91b6755031340d701575",
+  "contract_id": "ce61f6c2fad9c6e4a4f50457ad97bd1f91b982db3aea7eea307bf632bb4da4a5",
+  "seeds": {
+    "ppo": {
+      "arena": 1862971003,
+      "sample": 1905354094,
+      "update": 1374455452
+    }
+  },
+  "outputs": {
+    "ppo_bin": "runs/C-ppo_control_100-s0-c84fc94d/ppo/cycle-099/models/model.bin",
+    "ppo_checkpoint": "runs/C-ppo_control_100-s0-c84fc94d/ppo/cycle-099/models/model.pt",
+    "ppo_c14_bin": "runs/C-ppo_control_100-s0-c84fc94d/ppo/cycle-014/models/model.bin",
+    "ppo_c29_bin": "runs/C-ppo_control_100-s0-c84fc94d/ppo/cycle-029/models/model.bin",
+    "ppo_c59_bin": "runs/C-ppo_control_100-s0-c84fc94d/ppo/cycle-059/models/model.bin",
+    "ppo_c79_bin": "runs/C-ppo_control_100-s0-c84fc94d/ppo/cycle-079/models/model.bin",
+    "eval_summary": "runs/C-ppo_control_100-s0-c84fc94d/eval/summary.json"
+  }
+}

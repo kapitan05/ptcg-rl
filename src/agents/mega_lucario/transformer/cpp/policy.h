@@ -3,6 +3,7 @@
 #include "features.h"
 #include "model.h"
 #include "../../cpp/json_numbers.h"
+#include "../../../cpp/rollout_bin.h"
 #include "../../ppo/cpp/sampling.h"
 
 namespace official::mega_lucario {
@@ -93,6 +94,23 @@ public:
             buffer+=",\"queries\":";lucario_json::number(buffer,last.queries);buffer+='}';
         }
         out.write(buffer.data(),buffer.size());
+    }
+    void write_rollout_record(std::ostream& out,const Observation& obs,const std::vector<int>& action,int game,int seat,int step) const override {
+        if(!recorded || action!=last_action)throw std::runtime_error("Missing Transformer decision record");
+        if(!sampling.enabled || last.queries!=count_of(last_queries))throw std::runtime_error("Rollout records require sampled statistics");
+        if(last_queries.size()>UINT16_MAX)throw std::runtime_error("Too many rollout queries");
+        rollout_bin::put<std::uint8_t>(out,'D');
+        rollout_bin::put<std::uint32_t>(out,game);rollout_bin::put<std::uint8_t>(out,seat);rollout_bin::put<std::uint32_t>(out,step);
+        rollout_bin::put<double>(out,last.logp);rollout_bin::put<double>(out,last.value);rollout_bin::put<double>(out,last.entropy);
+        rollout_bin::put<std::uint16_t>(out,static_cast<std::uint16_t>(last_queries.size()));
+        if(last_queries.empty())return;
+        auto rows=last_tokens;
+        for(const auto& query:last_queries){
+            lucario_tokens::set_prefix(rows,obs,query.prefix);
+            rollout_bin::put<std::uint16_t>(out,static_cast<std::uint16_t>(rows.size()));
+            rollout_bin::put<std::int16_t>(out,static_cast<std::int16_t>(lucario_tokens::indices(obs,{query.target})[0]));
+            rollout_bin::put_floats(out,rows,198);
+        }
     }
 };
 } // namespace official::mega_lucario

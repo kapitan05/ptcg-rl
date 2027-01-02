@@ -1,0 +1,18 @@
+# C/10 (Maksim #5): Dragapult matchup expert, fine-tuned from the C/07 100-cycle champion.
+# Trains exclusively against Dragapult opponents (dragapult rule bot + Dragapult GBDT) for 20
+# cycles. Because `mega_lucario_expert` only switches to this specialist once a Dragapult
+# signature card appears in the opponent's public zones (turn 1), forgetting other matchups
+# cannot hurt non-Dragapult games while freeing full model capacity for Dragapult.
+extends: 07_ppo_control_100.yaml
+name: ppo_dragapult_expert
+owner: C
+question: Does fine-tuning a Dragapult matchup expert on top of the 100-cycle champion beat the generalist champion in the Dragapult matchup, and does turn-1 deck routing preserve all other matchups?
+hypothesis: A Dragapult-focused specialist gains >= 2 pp against dragapult_rule and heldout_dragapult_gbdt over the generalist champion; paired with turn-1 deck detection in mega_lucario_expert, non-Dragapult matchups stay bit-identical.
+stages:
+  ppo:
+    checkpoint: runs/C-ppo_control_100-s{seed}-c84fc94d/ppo/cycle-099/models/model.pt
+    cycles: 20
+    eval_cycles: [9]
+    opponents: [dragapult]
+    extra_opponents:
+      dragapult_gbdt: baselines/b0/opponents/dragapult/model.gbdt

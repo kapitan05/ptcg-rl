@@ -18,6 +18,8 @@ jobs:
       - name: Experiment-layer tests (configs, seeds, stats, Slurm, PPO health)
         run: uv run pytest tests/ -q
       - name: Pipeline contract tests (no engine needed)
-        run: PYTHONPATH=src:src/tools:src/agents/mega_lucario/tests uv run python -m unittest src/agents/mega_lucario/tests/test_ppo_contracts.py
+        run: |
+          PYTHONPATH=src:src/tools:src/agents/mega_lucario/tests uv run python -m unittest src/agents/mega_lucario/tests/test_ppo_contracts.py
+          uv run pytest src/agents/mega_lucario/tests/test_binrollout.py -q
 # The end-to-end smoke run (configs/base/smoke.yaml) needs the Kaggle-licensed engine,
 # so it runs on Eden before merging: `make smoke` (see docs/setup.md).

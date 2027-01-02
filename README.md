@@ -36,7 +36,7 @@ PYTHONPATH=src uv run python -m ptcg_exp.run configs/exp/A/01_gbdt_data_scale.ya
 Every experiment folder in `experiments/<owner>/<NN>/README.md` names its config and config hash, the seeds, and the artifact sha256s.
 Rerun it with `python -m ptcg_exp.run <config> --seed <s>`: the same config, seed and code give the same manifest seeds and (on CPU) identical model hashes.
 
-Team workflow: [docs/contributing.md](docs/contributing.md) · Setup: [docs/setup.md](docs/setup.md)
+Team workflow: [docs/contributing.md](docs/contributing.md) · Setup: [docs/setup.md](docs/setup.md) · Results: [reports/README.md](reports/README.md) · RL Final Report: [docs/maksim_report/index.html](docs/maksim_report/index.html)
 
 ---
 

@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import hashlib
 import json
+import time
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import numpy as np
 import torch
 from torch.nn import functional as F
 
+from agents.mega_lucario.ppo.binrollout import gather
 from agents.mega_lucario.ppo.hand import (
     GlobalCapture,
     HandHead,
@@ -18,11 +21,17 @@ from agents.mega_lucario.ppo.hand import (
     hand_targets,
     init_output_bias,
 )
-from agents.mega_lucario.ppo.rollout import audit_behavior, batch, compute_gae, joint_stats
+from agents.mega_lucario.ppo.rollout import (
+    DeviceBatcher,
+    audit_behavior,
+    compute_gae,
+    joint_stats,
+    select_decisions,
+)
 from agents.mega_lucario.replay import sha256
 
 if TYPE_CHECKING:
-    from pathlib import Path
+    from collections.abc import Callable
     from typing import Any
 
     from numpy.typing import NDArray
@@ -104,6 +113,67 @@ def load_rollout(
     ):
         raise ValueError("Invalid terminal rewards")
     return data, manifest
+
+
+SCALARS = ("old_logp", "old_value", "old_entropy", "reward", "done", "episode", "step")
+
+
+def load_binary_rollout(
+    directory: Path, contract_id: str, behavior_id: str
+) -> tuple[dict[str, NDArray[Any]], dict[str, Any], list[Path]]:
+    """Validate a binary rollout's identity and decision index (tokens stay on disk)."""
+    manifest = json.loads((directory / "manifest.json").read_text())
+    if (
+        manifest["format"] != "ptcg-ppo-rollout-v2"
+        or manifest["contract_id"] != contract_id
+        or manifest["behavior_sha256"] != behavior_id
+    ):
+        raise ValueError("Rollout does not belong to this checkpoint/contract")
+    if sha256(directory / "index.npz") != manifest["index_sha256"]:
+        raise ValueError("Rollout checksum mismatch")
+    paths = [Path(f["path"]) for f in manifest["bin_files"]]
+    if any(
+        not p.exists() or p.stat().st_size != f["bytes"]
+        for p, f in zip(paths, manifest["bin_files"], strict=True)
+    ):
+        raise ValueError("Rollout chunk missing or resized")
+    with np.load(directory / "index.npz", allow_pickle=False) as arrays:
+        index = {k: arrays[k] for k in arrays.files}
+    if not np.isfinite(manifest["temperature"]) or manifest["temperature"] <= 0:
+        raise ValueError("Invalid rollout temperature")
+    n = len(index["old_logp"])
+    if manifest["decisions"] != n or any(index[k].shape != (n,) for k in SCALARS):
+        raise ValueError("Rollout decision count mismatch")
+    if index["done"].dtype != np.bool_ or not np.issubdtype(index["episode"].dtype, np.integer):
+        raise ValueError("Invalid rollout index types")
+    if any(
+        not np.isfinite(index[key]).all()
+        for key in ("old_logp", "old_value", "old_entropy", "reward")
+    ):
+        raise ValueError("Non-finite PPO data")
+    if (
+        np.any(index["old_logp"] > 1e-8)
+        or np.any(abs(index["old_value"]) > 1 + 1e-8)
+        or np.any(index["old_entropy"] < 0)
+    ):
+        raise ValueError("Invalid behavior statistics")
+    prize_reward = float(manifest.get("prize_reward", 0.0))
+    if prize_reward == 0.0:
+        if (
+            np.any(index["reward"][~index["done"]] != 0)
+            or not np.isin(index["reward"][index["done"]], [-1, 0, 1]).all()
+        ):
+            raise ValueError("Invalid terminal rewards")
+    else:
+        if not np.isfinite(prize_reward) or not 0.0 < prize_reward <= 1.0 / 6.0 + 1e-12:
+            raise ValueError("Invalid prize_reward in rollout manifest")
+        if (
+            np.any(index["reward"][~index["done"]] < -1e-8)
+            or np.any(index["reward"][~index["done"]] > 6 * prize_reward + 1e-8)
+            or np.any(np.abs(index["reward"][index["done"]]) > 1.0 + 1e-8)
+        ):
+            raise ValueError("Invalid shaped rewards")
+    return index, manifest, paths
 
 
 def clipped_loss(
@@ -192,18 +262,50 @@ def train(
     torch.set_num_threads(1)
     torch.manual_seed(config["seed"])
     rng = np.random.default_rng(config["seed"])
-    data, manifest = load_rollout(rollout, payload["contract_id"], sha256(checkpoint))
-    if data["x"].ndim != 2 or data["x"].shape[1] != len(payload["feature_names"]):
-        raise ValueError("PPO feature width mismatch")
-    audit = audit_behavior(
-        model, data, manifest["temperature"], threads=config.get("audit_threads", 1)
-    )
+    timings: dict[str, float] = {}
+    stage = time.monotonic()
+    behavior_id = sha256(checkpoint)
+    fmt = json.loads((rollout / "manifest.json").read_text())["format"]
+    features: Callable[[NDArray[np.integer[Any]]], dict[str, NDArray[Any]]]
+    if fmt == "ptcg-ppo-rollout-v2":
+        scalars, manifest, paths = load_binary_rollout(rollout, payload["contract_id"], behavior_id)
+
+        def features(indices: NDArray[np.integer[Any]]) -> dict[str, NDArray[Any]]:
+            return gather(scalars, paths, indices)
+
+    else:
+        scalars, manifest = load_rollout(rollout, payload["contract_id"], behavior_id)
+        if scalars["x"].ndim != 2 or scalars["x"].shape[1] != len(payload["feature_names"]):
+            raise ValueError("PPO feature width mismatch")
+
+        def features(indices: NDArray[np.integer[Any]]) -> dict[str, NDArray[Any]]:
+            return select_decisions(scalars, indices)
+
+    decisions = len(scalars["old_logp"])
+    timings["load"] = time.monotonic() - stage
+    # The collection's behavior audit is bound to this rollout (manifest sha above); the full
+    # C++/Python parity gate runs on code changes (ppo/scripts/parity.py), not every cycle.
+    stage = time.monotonic()
+    if config.get("reaudit") or "audit" not in manifest:
+        audit = dict(
+            audit_behavior(
+                model,
+                features(np.arange(decisions)),
+                manifest["temperature"],
+                threads=config.get("audit_threads", 1),
+            ),
+            source="recomputed in train",
+        )
+    else:
+        audit = dict(manifest["audit"], source="rollout manifest")
+    timings["audit"] = time.monotonic() - stage
+    stage = time.monotonic()
     advantages, returns = compute_gae(
-        data["old_value"],
-        data["reward"],
-        data["done"],
-        data["episode"],
-        data["step"],
+        scalars["old_value"],
+        scalars["reward"],
+        scalars["done"],
+        scalars["episode"],
+        scalars["step"],
         config["gamma"],
         config["gae_lambda"],
     )
@@ -214,8 +316,10 @@ def train(
     )
     return_range = [float(returns.min()), float(returns.max())]
     explained_variance_before = float(
-        1 - np.var(returns - data["old_value"]) / max(float(np.var(returns)), 1e-8)
+        1 - np.var(returns - scalars["old_value"]) / max(float(np.var(returns)), 1e-8)
     )
+    timings["gae"] = time.monotonic() - stage
+    stage = time.monotonic()
     holdout_count = min(config.get("holdout_decisions", 10000), max(1, len(advantages) // 10))
     if len(advantages) < 2 or holdout_count < 1:
         raise ValueError("At least two decisions and positive holdout required")
@@ -227,8 +331,8 @@ def train(
     device = config["device"]
     if device == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA requested but unavailable")
-    # The PPO update runs on CUDA; keep PyTorch's CPU-side work from occupying audit threads.
-    torch.set_num_threads(1)
+    # On CUDA keep PyTorch's CPU-side work to one thread; on CPU use the configured threads.
+    torch.set_num_threads(config.get("cpu_threads", 1) if device == "cpu" else 1)
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
     model = model.float().to(device).train()
@@ -244,7 +348,7 @@ def train(
     hand_coefficient = config.get("hand_coefficient", 0.0)
     head = head_optimizer = capture = None
     if hand_coefficient > 0:
-        check_hand_data(data, len(advantages))
+        check_hand_data(scalars, len(advantages))
         head = HandHead().to(device).train()
         # A fresh head needs a far larger step than the pretrained policy (PPO lr is ~3e-5).
         hand_lr = config.get("hand_learning_rate", 1e-3)
@@ -257,7 +361,7 @@ def train(
             for group in head_optimizer.param_groups:
                 group.update(lr=hand_lr, weight_decay=config["weight_decay"])
         else:
-            init_output_bias(head, data, training_indices)
+            init_output_bias(head, scalars, training_indices)
         capture = GlobalCapture(model.norm)
     order = rng.permutation(training_indices)
     reports = []
@@ -266,6 +370,16 @@ def train(
     max_updates = min(
         config["updates"], (len(order) + config["batch_size"] - 1) // config["batch_size"]
     )
+    timings["setup"] = time.monotonic() - stage
+    # Tokens only for decisions this update can touch: the optimizer prefix of `order` and the
+    # held-out set (about a third of a 5,000-game rollout at 128 x 1,024).
+    stage = time.monotonic()
+    needed = np.union1d(heldout, order[: max_updates * config["batch_size"]])
+    local = np.full(decisions, -1, dtype=np.int64)
+    local[needed] = np.arange(len(needed))
+    batcher = DeviceBatcher(features(needed), device)
+    timings["gather"] = time.monotonic() - stage
+    stage = time.monotonic()
     print(
         f"PPO update start: {max_updates} updates from {len(training_indices)} "
         f"training decisions on {device}",
@@ -284,13 +398,13 @@ def train(
             raise ValueError("micro_batch_size must be positive")
         for chunk in range(0, len(indices), micro):
             rows = indices[chunk : chunk + micro]
-            b = batch(data, rows, device)
+            b = batcher(local[rows])
             if capture is not None:
                 capture.clear()
             *stats, value_logits = joint_stats(model, b, manifest["temperature"], distribution=True)
             tensors = [
                 torch.as_tensor(a[rows], device=device, dtype=torch.float32)
-                for a in (data["old_logp"], data["old_value"], advantages, returns)
+                for a in (scalars["old_logp"], scalars["old_value"], advantages, returns)
             ]
             loss, metrics = clipped_loss(*stats, *tensors, config)
             distribution_loss = (
@@ -300,7 +414,7 @@ def train(
             )
             loss = loss + config["value_coefficient"] * distribution_loss
             if head is not None:
-                target, valid = hand_targets(data, rows, device)
+                target, valid = hand_targets(scalars, rows, device)
                 guess = hand_loss(head(capture.first(b["first"])), target, valid)
                 loss = loss + hand_coefficient * guess
                 metrics["hand_loss"] = guess
@@ -339,6 +453,8 @@ def train(
             f"({percent:.1f}%), decisions_used={used}/{len(training_indices)}",
             flush=True,
         )
+    timings["updates"] = time.monotonic() - stage
+    stage = time.monotonic()
     print("PPO heldout KL evaluation start", flush=True)
     with torch.no_grad():
         ratios = []
@@ -348,18 +464,18 @@ def train(
         hand_sums = dict(loss=0.0, base=0.0, valid=0.0)
         if head is not None:
             head.eval()
-            seen = data["hand_valid"][training_indices]
-            rate = ((data["hand"][training_indices][seen] > 0).mean(0)).clip(1e-6, 1 - 1e-6)
+            seen = scalars["hand_valid"][training_indices]
+            rate = ((scalars["hand"][training_indices][seen] > 0).mean(0)).clip(1e-6, 1 - 1e-6)
             rate = torch.as_tensor(rate, device=device, dtype=torch.float32)
         model.eval()
         for start in range(0, len(heldout), config.get("micro_batch_size", 128)):
             rows = heldout[start : start + config.get("micro_batch_size", 128)]
-            b = batch(data, rows, device)
+            b = batcher(local[rows])
             if capture is not None:
                 capture.clear()
             new_logp, new_value, new_entropy = joint_stats(model, b, manifest["temperature"])
             if head is not None:
-                target, valid = hand_targets(data, rows, device)
+                target, valid = hand_targets(scalars, rows, device)
                 logits = head(capture.first(b["first"]))
                 base = -(target * rate.log() + (1 - target) * (1 - rate).log()).mean(-1)
                 hand_sums["loss"] += float((hand_loss(logits, target, valid) * valid.sum()))
@@ -368,7 +484,7 @@ def train(
             holdout_values.extend(new_value.cpu().tolist())
             holdout_entropy.extend(new_entropy.cpu().tolist())
             delta = new_logp - torch.as_tensor(
-                data["old_logp"][rows], device=device, dtype=new_logp.dtype
+                scalars["old_logp"][rows], device=device, dtype=new_logp.dtype
             )
             ratios.extend((delta.exp() - 1 - delta).cpu().tolist())
             log_deltas.extend((-delta).cpu().tolist())
@@ -388,6 +504,7 @@ def train(
                 if (bins == b).any()
             )
         )
+    timings["heldout"] = time.monotonic() - stage
     state = {k: v.detach().cpu() for k, v in model.state_dict().items()}
     delta = float(
         sum((state[k].double() - before[k].double()).square().sum() for k in state).sqrt()
@@ -420,7 +537,7 @@ def train(
             explained_variance_before=explained_variance_before,
             explained_variance_after_heldout=explained_variance_after,
             value_ece_heldout=value_ece,
-            entropy_behavior_heldout=float(np.mean(data["old_entropy"][heldout])),
+            entropy_behavior_heldout=float(np.mean(scalars["old_entropy"][heldout])),
             entropy_updated_heldout=float(np.mean(holdout_entropy)),
         ),
         opponent_distribution=manifest["collection"],
@@ -434,6 +551,8 @@ def train(
             )
         ),
         hardware=torch.cuda.get_device_name(0) if device == "cuda" else "CPU",
+        timings=timings,
+        **({"reward_shaping": manifest["reward_shaping"]} if "reward_shaping" in manifest else {}),
     )
     # Keep initialization provenance, but never present distillation metrics as PPO metrics.
     result = {

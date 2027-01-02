@@ -1,0 +1,12 @@
+{
+  "lucario_rule": {"agent": "mega_lucario"},
+  "dragapult_rule": {"agent": "dragapult"},
+  "iono_rule": {"agent": "iono"},
+  "abomasnow_rule": {"agent": "mega_abomasnow"},
+  "b0_gbdt": {"agent": "mega_lucario_gbdt", "model": "baselines/b0/gbdt/model.gbdt"},
+  "heldout_dragapult_gbdt": {"agent": "dragapult_gbdt", "model": "baselines/b0/opponents/dragapult/model.gbdt"},
+  "heldout_iono_gbdt": {"agent": "iono_gbdt", "model": "baselines/b0/opponents/iono/model.gbdt"},
+  "heldout_abomasnow_gbdt": {"agent": "mega_abomasnow_gbdt", "model": "baselines/b0/opponents/mega_abomasnow/model.gbdt"},
+  "champion_c100": {"agent": "mega_lucario_transformer", "model": "runs/C-ppo_control_100-s0-c84fc94d/ppo/cycle-099/models/model.bin"},
+  "expert_router": {"agent": "mega_lucario_expert", "model": "runs/C-ppo_dragapult_expert-s0-4b954ba0/router/dragapult.expert"}
+}

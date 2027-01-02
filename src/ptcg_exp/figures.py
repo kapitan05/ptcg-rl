@@ -39,9 +39,17 @@ EXP_DIR = {
     "C/05": "C/05_ppo_league_pfsp",
     "C/06": "C/06_sprint3_eval",
     "C/06b": "C/06_sprint3_eval/2k_games",
+    "C/07": "C/07_ppo_control_100",
+    "C/08": "C/08_ppo_other_deck_pool",
+    "C/08b": "C/08b_ppo_other_deck_pool_100",
+    "C/09": "C/09_ppo_prize_shaping",
+    "C/10": "C/10_ppo_dragapult_expert",
+    "C/10b": "C/10b_ppo_abomasnow_expert",
 }
 OPPONENTS = [
     "start Transformer",
+    "B0 Transformer",
+    "B0 PPO",
     "C/01 final",
     "C/03 continue",
     "C/04 league",
@@ -156,8 +164,14 @@ def learning_curve(ratings: list[Row], experiment: str, path: Path) -> bool:
             continue
         for r in rows:
             own = r["experiment"] == experiment and r["role"] in ("own final", "own checkpoint")
-            anchor = r["role"] in ("start", "C/01 final") and r["experiment"] == experiment
-            anchor = anchor and (experiment == "C/01") == (r["role"] == "start")
+            if experiment == "C/01":
+                anchor = r["role"] == "start" and r["experiment"] == experiment
+            elif experiment in ("C/03", "C/04", "C/05"):
+                anchor = r["role"] == "C/01 final" and r["experiment"] == experiment
+            elif experiment in ("C/07", "C/08", "C/08b", "C/09"):
+                anchor = r["role"] == "B0 PPO" and r["experiment"] == experiment
+            else:
+                anchor = False
             if (own or anchor) and r["cycle"] != "":
                 lines[int(r["seed"])].append((int(r["cycle"]), float(r["mu"]) - float(luc["mu"])))
     if not lines:
@@ -355,14 +369,20 @@ def overview(pairs: list[Row], path: Path) -> None:
     arms = [
         a for a in dict.fromkeys(r["arm"] for r in pairs) if not a.startswith("C/06")
     ]  # C/06, C/06b
-    order = ["A/02", "A/04", "C/02", "C/01", "C/03", "C/04", "C/05"]
+    order = ["A/02", "A/04", "C/02", "C/01", "C/03", "C/04", "C/05", "C/07", "C/08", "C/09", "C/10"]
     arms.sort(key=lambda a: (order.index(a[:4]) if a[:4] in order else 99, a))
     panels = [
         (
             "vs. its start",
             lambda r: (
                 r["opponent"]
-                == ("GBDT teacher" if r["arm"].startswith("A/02") else "start Transformer")
+                == (
+                    "GBDT teacher"
+                    if r["arm"].startswith("A/02")
+                    else "B0 PPO"
+                    if r["arm"].startswith(("C/07", "C/08", "C/09", "C/10"))
+                    else "start Transformer"
+                )
             ),
         ),
         ("vs. Lucario rule bot", lambda r: r["opponent"] == "Lucario rule bot"),
@@ -380,7 +400,7 @@ def overview(pairs: list[Row], path: Path) -> None:
                 continue
             n = sum(int(r["games"]) for r in rs)
             p, lo, hi = wilson(sum(int(r["wins"]) + 0.5 * int(r["draws"]) for r in rs), n)
-            c = SERIES[0] if arm.startswith("C/0") and not arm.startswith("C/02") else MUTED
+            c = SERIES[0] if arm.startswith("C/") and not arm.startswith("C/02") else MUTED
             ax.plot([lo, hi], [i, i], color=c, linewidth=2, solid_capstyle="round")
             ax.scatter([p], [i], s=30, color=c, zorder=3)
             ax.annotate(
@@ -393,7 +413,7 @@ def overview(pairs: list[Row], path: Path) -> None:
                 color=INK,
             )
         ax.axvline(0.5, color=MUTED, linestyle=(0, (4, 3)), linewidth=1)
-        ax.set_xlim(0.3, 0.85)
+        ax.set_xlim(0.3, 0.94)
         ax.set_title(title, fontsize=8.5, color=INK, loc="left")
         _style(ax)
     axes[0].set_yticks(range(len(arms)), arms[::-1], fontsize=8, color=INK)
