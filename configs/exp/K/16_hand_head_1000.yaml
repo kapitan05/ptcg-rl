@@ -1,0 +1,22 @@
+# K/16: hand head, one long run: 1,000 PPO cycles from B0 PPO (the same start as K/01), seed 0 only,
+# on the fast CPU pipeline of C/07 (binary rollouts, 16 CPUs, no GPU).
+# Needs build/ppo/arena_cpp built from this branch: it must know --rollout-hands.
+# One seed shows how far training goes; it cannot show that the head helps (no interval over seeds,
+# and no 1,000-cycle control).
+extends: ../../baseline/b0_ppo_control.yaml
+name: hand_head_1000
+owner: K
+question: How strong does the agent with the hand-prediction head get after 1,000 PPO cycles, and when does it stop improving?
+hypothesis: The win rate keeps rising after cycle 100, more and more slowly, and flattens before cycle 1,000.
+seeds: [0]
+resources: {cpus: 16, mem: 48G, time: "23:00:00", gpus: 0}
+stages:
+  ppo:
+    cycles: 1000
+    workers: 16
+    device: cpu
+    hand_coefficient: 0.1
+    prune_cycles: true
+    eval_cycles: [29, 99, 199, 299, 399, 499, 599, 699, 799, 899]
+  eval:
+    workers: 16
